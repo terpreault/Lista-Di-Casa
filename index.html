@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=9.0.1" />
 </head>
 <body>
 
@@ -365,6 +365,7 @@
           </div>
         </section>
 
+        <p class="app-version">CASAMI · v9.0.1</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -537,7 +538,7 @@
     <section class="sheet category-picker-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head"><div><p class="eyebrow" data-i18n="shopping.categories">Catégories</p><h3 id="categoryPickerTitle" data-i18n="shopping.category">Catégorie</h3></div><button id="closeCategoryPicker" class="icon-button" type="button">×</button></div>
-      <p class="category-picker-hint" data-i18n="category.dragHelp">Maintenez ⋮ puis glissez pour changer l’ordre.</p>
+      <p class="category-picker-hint" data-i18n="category.dragHelp">Touchez ⋮ pour les options. Maintenez puis glissez pour changer l’ordre.</p>
       <div id="categoryPickerList" class="category-picker-list"></div>
       <button id="categoryPickerAdd" class="secondary category-picker-add" type="button">＋ <span data-i18n="shopping.addCategory">Ajouter une catégorie</span></button>
     </section>
@@ -603,6 +604,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=9.0.1"></script>
 </body>
 </html>

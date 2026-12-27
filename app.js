@@ -128,7 +128,7 @@
       "category.deleted": "Catégorie supprimée.",
       "category.expand": "Déplier la catégorie",
       "category.collapse": "Réduire la catégorie",
-      "category.dragHelp": "Maintenez ⋮ puis glissez pour changer l’ordre.",
+      "category.dragHelp": "Touchez ⋮ pour les options. Maintenez puis glissez pour changer l’ordre.",
       "category.fruit_veg": "Fruits & légumes",
       "category.bakery": "Boulangerie",
       "category.fresh": "Produits frais",
@@ -348,7 +348,7 @@
       "category.deleted": "Category deleted.",
       "category.expand": "Expand category",
       "category.collapse": "Collapse category",
-      "category.dragHelp": "Hold ⋮ then drag to change the order.",
+      "category.dragHelp": "Tap ⋮ for options. Hold and drag to change the order.",
       "category.fruit_veg": "Fruit & Veg",
       "category.bakery": "Bakery",
       "category.fresh": "Chilled & Dairy",
@@ -515,6 +515,7 @@
   let newShoppingCategory = "other";
   let shoppingActionItemId = null;
   let categoryActionKey = null;
+  let categoryManagementTarget = null;
   let categoryEditorReturnTarget = null;
   let categoryPickerTarget = null;
   let categoryDragJustEnded = false;
@@ -1508,7 +1509,7 @@
     rows.push(...allShoppingCategories().map(category => `
       <div class="category-picker-row ${selected === category.key ? "selected" : ""}" data-category-key="${esc(category.key)}">
         <button class="category-picker-choice" type="button" data-category-choice="${esc(category.key)}"><span class="category-picker-icon">${esc(category.emoji || "📦")}</span><strong>${esc(categoryLabel(category.key))}</strong><span class="category-picker-check">${selected === category.key ? "✓" : ""}</span></button>
-        <button class="category-picker-drag" type="button" data-category-picker-drag="${esc(category.key)}" aria-label="${esc(t("category.dragHelp"))}">⋮</button>
+        <button class="category-picker-drag" type="button" data-category-picker-drag="${esc(category.key)}" aria-label="${esc(t("category.dragHelp"))}" title="${esc(t("category.dragHelp"))}">⋮</button>
       </div>
     `));
     host.innerHTML = rows.join("");
@@ -1622,8 +1623,11 @@
     });
   }
 
-  function openCategoryActions(key) {
-    const category = categoryMeta(key);
+  function openCategoryActions(key, fromPicker = false) {
+    const category = allShoppingCategories().find(row => row.key === key);
+    if (!category) return;
+    categoryManagementTarget = fromPicker ? categoryPickerTarget : null;
+    if (fromPicker) closeCategoryPicker();
     categoryActionKey = category.key;
     $("categoryActionName").textContent = categoryDisplay(category.key);
 
@@ -1634,6 +1638,20 @@
     $("categoryDeleteAction").disabled = !!category.is_fallback;
     $("categoryDeleteAction").classList.toggle("disabled-action", !!category.is_fallback);
     $("categoryActionsSheet").classList.remove("hidden");
+  }
+
+  function finishCategoryManagement() {
+    const target = categoryManagementTarget;
+    categoryManagementTarget = null;
+    categoryActionKey = null;
+    $("categoryActionsSheet").classList.add("hidden");
+    $("categoryEditSheet").classList.add("hidden");
+    if (target) openCategoryPicker(target);
+  }
+
+  function closeCategoryEditor() {
+    if (categoryManagementTarget) finishCategoryManagement();
+    else closeSheets();
   }
 
   function openCategoryEditor(category = null, returnTarget = null) {
@@ -1685,8 +1703,13 @@
     const createdKey = result.data?.category_key;
     const target = categoryEditorReturnTarget;
     categoryEditorReturnTarget = null;
-    closeSheets();
-    await loadAll();
+    if (id && categoryManagementTarget) {
+      await loadAll();
+      finishCategoryManagement();
+    } else {
+      closeSheets();
+      await loadAll();
+    }
 
     if (!id && createdKey && target === "new") {
       newShoppingCategory = createdKey;
@@ -1719,12 +1742,12 @@
     if (first.error) return showToast(t("toast.updateError"));
     const second = await supabase.from("shopping_categories").update({ sort_order: currentOrder, updated_at: new Date().toISOString() }).eq("id", target.id);
     if (second.error) return showToast(t("toast.updateError"));
-    closeSheets();
     await loadAll();
+    finishCategoryManagement();
   }
 
   async function deleteCategory() {
-    const category = categoryMeta(categoryActionKey);
+    const category = allShoppingCategories().find(row => row.key === categoryActionKey);
     if (!category?.id) return;
     if (category.is_fallback) return showToast(t("category.fallbackProtected"));
     if (!window.confirm(t("category.deleteConfirm"))) return;
@@ -1734,9 +1757,8 @@
 
     if (newShoppingCategory === category.key) newShoppingCategory = fallbackCategoryKey();
     if (shoppingCategoryFilter === category.key) shoppingCategoryFilter = "all";
-    categoryActionKey = null;
-    closeSheets();
     await loadAll();
+    finishCategoryManagement();
     showToast(t("category.deleted"));
   }
 
@@ -1771,6 +1793,9 @@
   }
 
   function closeSheets() {
+    categoryManagementTarget = null;
+    categoryActionKey = null;
+    categoryPickerTarget = null;
     $("taskSheet").classList.add("hidden");
     $("shoppingActionsSheet").classList.add("hidden");
     $("shoppingEditSheet").classList.add("hidden");
@@ -2391,10 +2416,13 @@
   function dismissSheetBackdrop(backdrop) {
     if (!backdrop || backdrop.classList.contains("hidden")) return;
     const sheet = backdrop.querySelector(".sheet");
-    if (!sheet) { backdrop.classList.add("hidden"); return; }
+    if (!sheet) return;
     sheet.classList.add("sheet-dismissing");
     setTimeout(() => {
-      backdrop.classList.add("hidden");
+      if (backdrop.id === "categoryPickerSheet") closeCategoryPicker();
+      else if (backdrop.id === "categoryActionsSheet") finishCategoryManagement();
+      else if (backdrop.id === "categoryEditSheet") closeCategoryEditor();
+      else backdrop.classList.add("hidden");
       sheet.classList.remove("sheet-dismissing", "sheet-dragging");
       sheet.style.transform = "";
       sheet.style.transition = "";
@@ -2407,30 +2435,55 @@
       const sheet = backdrop.querySelector(".sheet");
       if (!sheet || sheet.dataset.swipeBound === "true") return;
       sheet.dataset.swipeBound = "true";
+      let suppressClickUntil = 0;
+      sheet.addEventListener("click", event => {
+        if (Date.now() < suppressClickUntil) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
       sheet.addEventListener("pointerdown", event => {
-        if (event.pointerType === "mouse") return;
-        if (sheet.scrollTop > 2) return;
+        if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+        if (sheet.classList.contains("sheet-dragging") || sheet.classList.contains("sheet-dismissing")) return;
+        const fromHeader = event.target.closest(".sheet-handle, .sheet-head");
+        const fromCompact = sheet.classList.contains("compact-sheet") && sheet.scrollHeight <= sheet.clientHeight + 2;
+        if ((!fromHeader && !fromCompact) || sheet.scrollTop > 2) return;
+        const pointerId = event.pointerId;
         const startY = event.clientY;
         const startX = event.clientX;
         let deltaY = 0;
         let dragging = false;
         const move = moveEvent => {
+          if (moveEvent.pointerId !== pointerId) return;
           const dy = moveEvent.clientY - startY;
           const dx = moveEvent.clientX - startX;
-          if (!dragging && (dy < 8 || Math.abs(dx) > Math.abs(dy))) return;
-          dragging = true;
+          if (!dragging) {
+            if (dy < -10 || (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy))) {
+              cleanup();
+              return;
+            }
+            if (dy < 8) return;
+            dragging = true;
+            try { sheet.setPointerCapture(pointerId); } catch {}
+          }
           deltaY = Math.max(0, dy);
-          moveEvent.preventDefault();
+          if (moveEvent.cancelable) moveEvent.preventDefault();
           sheet.classList.add("sheet-dragging");
           sheet.style.transform = `translateY(${deltaY}px)`;
           sheet.style.opacity = String(Math.max(.68, 1 - deltaY / 500));
         };
-        const end = () => {
+        function cleanup() {
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", end);
           window.removeEventListener("pointercancel", end);
+          if (sheet.hasPointerCapture(pointerId)) sheet.releasePointerCapture(pointerId);
+        }
+        const end = endEvent => {
+          if (endEvent.pointerId !== pointerId) return;
+          cleanup();
           if (!dragging) return;
-          if (deltaY > 105) dismissSheetBackdrop(backdrop);
+          suppressClickUntil = Date.now() + 220;
+          if (endEvent.type === "pointerup" && deltaY >= 80) dismissSheetBackdrop(backdrop);
           else {
             sheet.style.transition = "transform .18s ease, opacity .18s ease";
             sheet.style.transform = "translateY(0)";
@@ -2439,8 +2492,8 @@
           }
         };
         window.addEventListener("pointermove", move, { passive: false });
-        window.addEventListener("pointerup", end, { once: true });
-        window.addEventListener("pointercancel", end, { once: true });
+        window.addEventListener("pointerup", end);
+        window.addEventListener("pointercancel", end);
       });
     });
   }
@@ -2678,6 +2731,11 @@
     $("categoryPickerSheet").addEventListener("click", event => { if (event.target === $("categoryPickerSheet")) closeCategoryPicker(); });
     $("categoryPickerList").addEventListener("click", event => {
       if (categoryDragJustEnded) return;
+      const menu = event.target.closest("[data-category-picker-drag]");
+      if (menu) {
+        openCategoryActions(menu.dataset.categoryPickerDrag, true);
+        return;
+      }
       const choice = event.target.closest("[data-category-choice]");
       if (choice) selectCategoryFromPicker(choice.dataset.categoryChoice);
     });
@@ -2689,15 +2747,15 @@
     bindCategoryDrag($("categoryPickerList"), "[data-category-picker-drag]", ".category-picker-row[data-category-key]", row => row.dataset.categoryKey);
     bindCategoryDrag($("shoppingList"), "[data-category-drag]", ".shopping-category-group[data-category-group]", row => row.dataset.categoryGroup);
 
-    $("closeCategoryActions").addEventListener("click", closeSheets);
-    $("categoryActionsSheet").addEventListener("click", event => { if (event.target === $("categoryActionsSheet")) closeSheets(); });
+    $("closeCategoryActions").addEventListener("click", finishCategoryManagement);
+    $("categoryActionsSheet").addEventListener("click", event => { if (event.target === $("categoryActionsSheet")) finishCategoryManagement(); });
     $("categoryEditAction").addEventListener("click", () => openCategoryEditor(categoryMeta(categoryActionKey)));
     $("categoryMoveUpAction").addEventListener("click", () => moveCategory(-1));
     $("categoryMoveDownAction").addEventListener("click", () => moveCategory(1));
     $("categoryDeleteAction").addEventListener("click", deleteCategory);
     $("categoryEditForm").addEventListener("submit", saveCategory);
-    $("closeCategoryEdit").addEventListener("click", closeSheets);
-    $("categoryEditSheet").addEventListener("click", event => { if (event.target === $("categoryEditSheet")) closeSheets(); });
+    $("closeCategoryEdit").addEventListener("click", closeCategoryEditor);
+    $("categoryEditSheet").addEventListener("click", event => { if (event.target === $("categoryEditSheet")) closeCategoryEditor(); });
 
     $("priorityList").addEventListener("click", event => {
       const toggle = event.target.closest("[data-task-toggle]");

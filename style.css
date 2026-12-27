@@ -2080,7 +2080,22 @@ textarea:focus {
 .sheet { will-change: transform; }
 .sheet.sheet-dragging { animation: none !important; }
 .sheet.sheet-dismissing { transform: translateY(105%) !important; opacity: .65 !important; transition: transform .17s ease-in, opacity .17s ease-in !important; }
-.sheet-handle { touch-action: none; }
+/* Enlarged invisible grab area, preserving the existing visible bar. */
+.sheet-handle {
+  position: relative; width: 100%; height: 28px;
+  margin: -10px auto 0; background: transparent;
+  touch-action: none;
+}
+.sheet-handle::before {
+  content: ""; position: absolute; top: 10px; left: 50%;
+  transform: translateX(-50%); width: 42px; height: 5px;
+  border-radius: 99px; background: #CFD5D7;
+}
+.sheet-head { touch-action: none; }
+@media (min-height: 560px) {
+  .compact-sheet { touch-action: none; }
+}
+.app-version { text-align: center; color: var(--muted); font-size: 11px; margin: 12px 0; }
 
 @media (max-width: 430px) {
   .profile-icon-choices { grid-template-columns: repeat(4, 1fr); }

@@ -2102,3 +2102,51 @@ textarea:focus {
   .shared-quote-editor { grid-template-columns: 1fr; }
   .shared-quote-editor .secondary { width: 100%; }
 }
+
+/* Shopping priority/status sections – reuse the existing CASAMI palette. */
+.shopping-status-heading {
+  min-height: 42px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--lavender-faint);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.shopping-status-heading strong {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .35px;
+}
+.shopping-status-urgent .shopping-status-heading {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.shopping-status-urgent .category-count {
+  background: rgba(255,255,255,.62);
+  color: var(--ink);
+}
+.shopping-priority-symbol {
+  width: 20px; height: 20px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,.68);
+  font-size: 13px;
+  font-weight: 900;
+}
+.shopping-status-later .shopping-status-heading,
+.shopping-status-done .shopping-status-heading {
+  background: var(--background);
+  color: var(--muted);
+}
+/* Visible while the mobile keyboard is open, with the original toast styling. */
+.toast.shopping-feedback {
+  bottom: auto;
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  transform: translate(-50%, -8px);
+}
+.toast.shopping-feedback.show { transform: translate(-50%, 0); }
+#addShoppingBtn:disabled { opacity: .7; cursor: wait; }

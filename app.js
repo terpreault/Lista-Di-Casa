@@ -93,6 +93,7 @@
       "shopping.addPlaceholder": "Ajouter un article…",
       "shopping.qtyShort": "Qté",
       "shopping.toBuy": "À acheter",
+      "shopping.urgentToBuy": "À acheter en priorité",
       "shopping.later": "Plus tard",
       "shopping.bought": "Achetés",
       "shopping.clearBought": "Effacer les articles achetés",
@@ -207,6 +208,9 @@
       "toast.loadHomeError": "Impossible de charger la maison.",
       "toast.syncError": "Erreur de synchronisation.",
       "toast.addShoppingError": "Impossible d’ajouter cet article.",
+      "toast.shoppingAdded": "✓ {name} ajouté à la liste !",
+      "toast.shoppingDuplicate": "« {name} » est déjà dans la liste.",
+      "toast.shoppingDuplicateLater": "« {name} » est déjà dans Plus tard.",
       "toast.updateError": "Modification impossible.",
       "toast.deleteError": "Suppression impossible.",
       "toast.noBought": "Aucun article acheté à effacer.",
@@ -313,6 +317,7 @@
       "shopping.addPlaceholder": "Add an item…",
       "shopping.qtyShort": "Qty",
       "shopping.toBuy": "To buy",
+      "shopping.urgentToBuy": "Priority shopping",
       "shopping.later": "Later",
       "shopping.bought": "Bought",
       "shopping.clearBought": "Clear bought items",
@@ -427,6 +432,9 @@
       "toast.loadHomeError": "Unable to load your home.",
       "toast.syncError": "Sync error.",
       "toast.addShoppingError": "Unable to add this item.",
+      "toast.shoppingAdded": "✓ {name} added to the list!",
+      "toast.shoppingDuplicate": "“{name}” is already on the list.",
+      "toast.shoppingDuplicateLater": "“{name}” is already in For later.",
       "toast.updateError": "Unable to update.",
       "toast.deleteError": "Unable to delete.",
       "toast.noBought": "There are no bought items to clear.",
@@ -512,6 +520,7 @@
 
   document.title = "CASAMI";
   let newShoppingUrgent = false;
+  let shoppingWriteInFlight = false;
   let newShoppingCategory = "other";
   let shoppingActionItemId = null;
   let categoryActionKey = null;
@@ -703,9 +712,10 @@
     applyLanguage();
   }
 
-  function showToast(message) {
+  function showToast(message, shoppingFeedback = false) {
     const el = $("toast");
     el.textContent = message;
+    el.classList.toggle("shopping-feedback", shoppingFeedback);
     el.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
@@ -1243,6 +1253,12 @@
     return 0;
   }
 
+  function compareShoppingNames(a, b) {
+    return a.name.localeCompare(b.name, currentLang === "uk" ? "en-GB" : "fr-FR", {
+      sensitivity: "base", numeric: true
+    }) || String(a.id).localeCompare(String(b.id));
+  }
+
   function renderShopping() {
     const host = $("shoppingList");
     let shown = [...shopping];
@@ -1257,11 +1273,16 @@
       return;
     }
 
-    const ordered = shown.sort((a, b) =>
+    // Keep urgent articles at the top without changing the saved category order.
+    const urgent = shown.filter(item => shoppingStatusRank(item) === 0 && item.is_urgent).sort(compareShoppingNames);
+    const later = shoppingFilter === "all" ? shown.filter(item => shoppingStatusRank(item) === 1).sort(compareShoppingNames) : [];
+    const bought = shoppingFilter === "all" ? shown.filter(item => shoppingStatusRank(item) === 2).sort(compareShoppingNames) : [];
+    const ordered = shown.filter(item => {
+      if (shoppingStatusRank(item) === 0 && item.is_urgent) return false;
+      return shoppingFilter !== "all" || shoppingStatusRank(item) === 0;
+    }).sort((a, b) =>
       categoryRank(a.category || "other") - categoryRank(b.category || "other") ||
-      shoppingStatusRank(a) - shoppingStatusRank(b) ||
-      Number(b.is_urgent) - Number(a.is_urgent) ||
-      new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at)
+      compareShoppingNames(a, b)
     );
 
     const groups = new Map();
@@ -1271,7 +1292,7 @@
       groups.get(key).push(item);
     });
 
-    const renderItem = item => {
+    const renderItem = (item, showCategory = false) => {
       const pending = pendingPurchases.has(item.id);
       const checked = item.is_done || pending;
       const statusClasses = [
@@ -1288,6 +1309,7 @@
             <div class="item-meta">
               ${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}
               ${item.saved_for_later && !item.is_done ? `<span class="badge later">${esc(t("shopping.savedLater"))}</span>` : ""}
+              ${showCategory && shoppingCategoryFilter === "all" ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}
             </div>
           </div>
           ${item.quantity ? `<span class="badge quantity">${esc(item.quantity)}</span>` : ""}
@@ -1296,8 +1318,18 @@
       `;
     };
 
+    const renderStatusSection = (items, label, kind) => items.length ? `
+      <section class="shopping-category-group shopping-status-section shopping-status-${kind}">
+        <div class="shopping-status-heading">
+          <span class="category-title-wrap">${kind === "urgent" ? '<span class="shopping-priority-symbol" aria-hidden="true">!</span>' : ""}<strong>${esc(label)}</strong></span>
+          <span class="category-count">${items.length}</span>
+        </div>
+        <div class="shopping-category-items">${items.map(item => renderItem(item, true)).join("")}</div>
+      </section>
+    ` : "";
+
     const collapsed = getCollapsedCategories();
-    host.innerHTML = [...groups.entries()].map(([key, items]) => {
+    const categorySections = [...groups.entries()].map(([key, items]) => {
       const meta = categoryMeta(key);
       const isCollapsed = collapsed.has(key);
       return `
@@ -1310,10 +1342,17 @@
             </button>
             <button type="button" class="category-menu-button category-drag-handle" data-category-menu="${esc(key)}" data-category-drag="${esc(key)}" aria-label="${esc(t("category.options"))}">⋮</button>
           </div>
-          <div class="shopping-category-items ${isCollapsed ? "hidden" : ""}">${items.map(renderItem).join("")}</div>
+          <div class="shopping-category-items ${isCollapsed ? "hidden" : ""}">${items.map(item => renderItem(item)).join("")}</div>
         </section>
       `;
     }).join("");
+
+    // In the all-items view, active purchases come before saved and bought items.
+    // The dedicated Later/Bought filters still group articles by category.
+    host.innerHTML = renderStatusSection(urgent, t("shopping.urgentToBuy"), "urgent") +
+      categorySections +
+      renderStatusSection(later, t("shopping.later"), "later") +
+      renderStatusSection(bought, t("shopping.bought"), "done");
   }
 
   function renderTasks() {
@@ -1895,33 +1934,85 @@
     if (error) console.error("shopping history", error);
   }
 
+  function showShoppingFeedback(key, name) {
+    showToast(t(key).replace("{name}", () => name), true);
+  }
+
+  async function hasShoppingDuplicate(name, excludeId = null) {
+    // Read the shared list again, so a recent addition from the other phone is checked too.
+    const { data, error } = await supabase.from("shopping_items")
+      .select("id,name,saved_for_later")
+      .eq("household_id", household.id)
+      .eq("is_done", false);
+    if (error) throw error;
+    const normalized = normaliseItemName(name);
+    const existing = (data || []).find(item => item.id !== excludeId && normaliseItemName(item.name) === normalized);
+    if (!existing) return false;
+    showShoppingFeedback(existing.saved_for_later ? "toast.shoppingDuplicateLater" : "toast.shoppingDuplicate", name);
+    return true;
+  }
+
+  function showShoppingWriteError(error, name, fallbackKey) {
+    // A database uniqueness constraint also protects against simultaneous writes.
+    if (error?.code === "23505") showShoppingFeedback("toast.shoppingDuplicate", name);
+    else {
+      console.error("shopping write", error);
+      showToast(t(fallbackKey), true);
+    }
+  }
+
+  async function withShoppingWrite(name, errorKey, button, work) {
+    if (shoppingWriteInFlight) return;
+    shoppingWriteInFlight = true;
+    if (button) button.disabled = true;
+    try {
+      await work();
+    } catch (error) {
+      showShoppingWriteError(error, name, errorKey);
+    } finally {
+      shoppingWriteInFlight = false;
+      if (button) button.disabled = false;
+    }
+  }
+
   async function addShopping() {
     const name = $("shoppingName").value.trim();
     const quantity = $("shoppingQty").value.trim();
     const selectedCategory = $("shoppingCategory").value;
     const category = categoryMeta(selectedCategory === "__add_category__" ? newShoppingCategory : selectedCategory || newShoppingCategory).key;
-    if (!name) return;
+    const urgent = newShoppingUrgent;
+    if (!name || !household || !user) return;
 
-    const { error } = await supabase.from("shopping_items").insert({
-      household_id: household.id,
-      name,
-      quantity: quantity || null,
-      category,
-      is_urgent: newShoppingUrgent,
-      saved_for_later: false,
-      created_by: user.id
+    await withShoppingWrite(name, "toast.addShoppingError", $("addShoppingBtn"), async () => {
+      if (await hasShoppingDuplicate(name)) return;
+
+      const { error } = await supabase.from("shopping_items").insert({
+        household_id: household.id,
+        name,
+        quantity: quantity || null,
+        category,
+        is_urgent: urgent,
+        saved_for_later: false,
+        created_by: user.id
+      });
+      if (error) throw error;
+
+      // Preserve text the user may have started entering while the request was in flight.
+      if ($("shoppingName").value.trim() === name &&
+          $("shoppingQty").value.trim() === quantity &&
+          $("shoppingCategory").value === selectedCategory &&
+          newShoppingUrgent === urgent) {
+        $("shoppingName").value = "";
+        $("shoppingQty").value = "";
+        newShoppingCategory = fallbackCategoryKey();
+        renderCategoryControls();
+        setNewShoppingUrgent(false);
+        $("shoppingSuggestions").classList.add("hidden");
+      }
+      showShoppingFeedback("toast.shoppingAdded", name);
+      await rememberShoppingItem(name, quantity, urgent, category);
+      await loadAll();
     });
-
-    if (error) return showToast(t("toast.addShoppingError"));
-
-    await rememberShoppingItem(name, quantity, newShoppingUrgent, category);
-    $("shoppingName").value = "";
-    $("shoppingQty").value = "";
-    newShoppingCategory = fallbackCategoryKey();
-    renderCategoryControls();
-    setNewShoppingUrgent(false);
-    $("shoppingSuggestions").classList.add("hidden");
-    await loadAll();
   }
 
   async function completeShoppingAfterDelay(id) {
@@ -1962,11 +2053,14 @@
     }
 
     if (item.is_done) {
-      const { error } = await supabase.from("shopping_items")
-        .update({ is_done: false, saved_for_later: false, updated_at: new Date().toISOString() })
-        .eq("id", id);
-      if (error) return showToast(t("toast.updateError"));
-      await loadAll();
+      await withShoppingWrite(item.name, "toast.updateError", null, async () => {
+        if (await hasShoppingDuplicate(item.name, id)) return;
+        const { error } = await supabase.from("shopping_items")
+          .update({ is_done: false, saved_for_later: false, updated_at: new Date().toISOString() })
+          .eq("id", id);
+        if (error) throw error;
+        await loadAll();
+      });
       return;
     }
 
@@ -2000,18 +2094,21 @@
     }
 
     const nextLater = !(item.saved_for_later && !item.is_done);
-    const { error } = await supabase.from("shopping_items")
-      .update({
-        saved_for_later: nextLater,
-        is_done: false,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", id);
+    await withShoppingWrite(item.name, "toast.updateError", $("shoppingLaterAction"), async () => {
+      if (item.is_done && await hasShoppingDuplicate(item.name, id)) return;
+      const { error } = await supabase.from("shopping_items")
+        .update({
+          saved_for_later: nextLater,
+          is_done: false,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", id);
 
-    if (error) return showToast(t("toast.updateError"));
-    closeSheets();
-    showToast(nextLater ? t("toast.savedLater") : t("toast.backToList"));
-    await loadAll();
+      if (error) throw error;
+      closeSheets();
+      showToast(nextLater ? t("toast.savedLater") : t("toast.backToList"));
+      await loadAll();
+    });
   }
 
   async function saveShoppingEdit(event) {
@@ -2022,23 +2119,29 @@
     const categoryValue = $("shoppingEditCategory").value;
     const category = categoryMeta(categoryValue === "__add_category__" ? $("shoppingEditCategory").dataset.lastValue : categoryValue || fallbackCategoryKey()).key;
     const isUrgent = $("shoppingEditUrgent").checked;
-    if (!id || !name) return;
+    const item = shopping.find(row => row.id === id);
+    if (!item || !name) return;
 
-    const { error } = await supabase.from("shopping_items")
-      .update({
-        name,
-        quantity: quantity || null,
-        category,
-        is_urgent: isUrgent,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", id);
+    await withShoppingWrite(name, "toast.updateError", event.submitter, async () => {
+      if (!item.is_done && normaliseItemName(item.name) !== normaliseItemName(name) &&
+          await hasShoppingDuplicate(name, id)) return;
 
-    if (error) return showToast(t("toast.updateError"));
-    await rememberShoppingItem(name, quantity, isUrgent, category);
-    closeSheets();
-    showToast(t("toast.itemUpdated"));
-    await loadAll();
+      const { error } = await supabase.from("shopping_items")
+        .update({
+          name,
+          quantity: quantity || null,
+          category,
+          is_urgent: isUrgent,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", id);
+
+      if (error) throw error;
+      await rememberShoppingItem(name, quantity, isUrgent, category);
+      closeSheets();
+      showToast(t("toast.itemUpdated"));
+      await loadAll();
+    });
   }
 
   async function clearBought() {

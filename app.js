@@ -208,7 +208,19 @@
       "toast.loadHomeError": "Impossible de charger la maison.",
       "toast.syncError": "Erreur de synchronisation.",
       "toast.addShoppingError": "Impossible d’ajouter cet article.",
-      "toast.shoppingAdded": "✓ {name} ajouté à la liste !",
+      "toast.shoppingAdded": "{name} ajouté à la liste !",
+      "toast.shoppingBought": "{name} marqué comme acheté !",
+      "toast.shoppingDeleted": "{name} supprimé de la liste.",
+      "toast.itemDeleted": "Article supprimé.",
+      "toast.boughtCleared": "Articles achetés effacés.",
+      "toast.purchaseAdded": "{name} ajouté aux achats !",
+      "toast.purchaseBought": "{name} marqué comme acheté !",
+      "toast.purchaseDeleted": "Achat supprimé.",
+      "toast.taskAdded": "Tâche ajoutée !",
+      "toast.taskUpdated": "Tâche modifiée.",
+      "toast.taskCompleted": "Tâche terminée !",
+      "toast.taskReopened": "Tâche remise à faire.",
+      "toast.taskDeleted": "Tâche supprimée.",
       "toast.shoppingDuplicate": "« {name} » est déjà dans la liste.",
       "toast.shoppingDuplicateLater": "« {name} » est déjà dans Plus tard.",
       "toast.updateError": "Modification impossible.",
@@ -432,7 +444,19 @@
       "toast.loadHomeError": "Unable to load your home.",
       "toast.syncError": "Sync error.",
       "toast.addShoppingError": "Unable to add this item.",
-      "toast.shoppingAdded": "✓ {name} added to the list!",
+      "toast.shoppingAdded": "{name} added to the list!",
+      "toast.shoppingBought": "{name} marked as bought!",
+      "toast.shoppingDeleted": "{name} removed from the list.",
+      "toast.itemDeleted": "Item deleted.",
+      "toast.boughtCleared": "Bought items cleared.",
+      "toast.purchaseAdded": "{name} added to purchases!",
+      "toast.purchaseBought": "{name} marked as bought!",
+      "toast.purchaseDeleted": "Purchase deleted.",
+      "toast.taskAdded": "Task added!",
+      "toast.taskUpdated": "Task updated.",
+      "toast.taskCompleted": "Task completed!",
+      "toast.taskReopened": "Task reopened.",
+      "toast.taskDeleted": "Task deleted.",
       "toast.shoppingDuplicate": "“{name}” is already on the list.",
       "toast.shoppingDuplicateLater": "“{name}” is already in For later.",
       "toast.updateError": "Unable to update.",
@@ -712,26 +736,31 @@
     applyLanguage();
   }
 
-  function positionShoppingSuccessToast() {
+  function positionActionToast() {
     const el = $("toast");
     const viewport = window.visualViewport;
-    if (!el?.classList.contains("shopping-success") || !viewport) return;
+    if (!el || !viewport) return;
     if (Number.isFinite(viewport.height) && viewport.height > 0) {
-      // Use the visible part of the screen, including when the keyboard is open.
+      // Centre in the visible area, including when the mobile keyboard is open.
       const top = (viewport.offsetTop || 0) + viewport.height * 0.44;
-      el.style.setProperty("--shopping-success-top", `${top}px`);
+      el.style.setProperty("--action-toast-top", `${top}px`);
     }
   }
 
-  function showToast(message, shoppingFeedback = false, shoppingSuccess = false) {
+  // Shared CASAMI feedback: violet = adding; mint = confirmed; gold = warning.
+  function showToast(message, tone = "confirmation") {
     const el = $("toast");
-    el.textContent = message;
-    el.classList.toggle("shopping-feedback", shoppingFeedback);
-    el.classList.toggle("shopping-success", shoppingSuccess);
-    if (shoppingSuccess) positionShoppingSuccessToast();
+    el.textContent = `${tone === "warning" ? "!" : "✓"} ${message}`;
+    el.classList.toggle("toast-add", tone === "add");
+    el.classList.toggle("toast-warning", tone === "warning");
+    positionActionToast();
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), shoppingSuccess ? 2700 : 2300);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+  }
+
+  function showActionFeedback(key, name, tone = "confirmation") {
+    showToast(t(key).replace("{name}", () => name ?? ""), tone);
   }
 
   function setView(name) {
@@ -830,9 +859,9 @@
       console.error("Password reset email error", error);
       const message = String(error.message || "");
       if (error.status === 429 || /rate|too many|limit/i.test(message)) {
-        showToast(t("toast.resetRateLimit"));
+        showToast(t("toast.resetRateLimit"), "warning");
       } else {
-        showToast(message || t("toast.resetEmailError"));
+        showToast(message || t("toast.resetEmailError"), "warning");
       }
       return;
     }
@@ -847,8 +876,8 @@
     const password = $("newPassword").value;
     const confirmation = $("confirmPassword").value;
 
-    if (password.length < 8) return showToast(t("toast.passwordTooShort"));
-    if (password !== confirmation) return showToast(t("toast.passwordMismatch"));
+    if (password.length < 8) return showToast(t("toast.passwordTooShort"), "warning");
+    if (password !== confirmation) return showToast(t("toast.passwordMismatch"), "warning");
 
     setLoading(button, true, currentLang === "uk" ? "Saving…" : "Enregistrement…");
     const { data, error } = await supabase.auth.updateUser({ password });
@@ -856,7 +885,7 @@
 
     if (error) {
       console.error("Password update error", error);
-      showToast(error.message || t("toast.passwordUpdateError"));
+      showToast(error.message || t("toast.passwordUpdateError"), "warning");
       return;
     }
 
@@ -874,8 +903,8 @@
     setSyncState();
     window.addEventListener("online", () => { setSyncState(); loadAll(); });
     window.addEventListener("offline", setSyncState);
-    window.visualViewport?.addEventListener("resize", positionShoppingSuccessToast);
-    window.visualViewport?.addEventListener("scroll", positionShoppingSuccessToast);
+    window.visualViewport?.addEventListener("resize", positionActionToast);
+    window.visualViewport?.addEventListener("scroll", positionActionToast);
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./service-worker.js").catch(() => {});
@@ -885,7 +914,7 @@
 
     if (!configReady) {
       setView("auth");
-      showToast(t("toast.config"));
+      showToast(t("toast.config"), "warning");
       qsa("#loginForm button, #signupForm button").forEach(b => b.disabled = true);
       return;
     }
@@ -957,7 +986,7 @@
 
     if (error) {
       console.error(error);
-      showToast(t("toast.loadHomeError"));
+      showToast(t("toast.loadHomeError"), "warning");
       setView("onboarding");
       return;
     }
@@ -1018,7 +1047,7 @@
 
     if (householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error) {
       console.error(householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error);
-      showToast(t("toast.syncError"));
+      showToast(t("toast.syncError"), "warning");
       return;
     }
 
@@ -1612,7 +1641,7 @@
     });
     const results = await Promise.all(updates);
     if (results.some(result => result.error)) {
-      showToast(t("toast.updateError"));
+      showToast(t("toast.updateError"), "warning");
       return;
     }
     await loadAll();
@@ -1753,7 +1782,7 @@
         .single();
     }
 
-    if (result.error) return showToast(t("toast.updateError"));
+    if (result.error) return showToast(t("toast.updateError"), "warning");
     const createdKey = result.data?.category_key;
     const target = categoryEditorReturnTarget;
     categoryEditorReturnTarget = null;
@@ -1779,7 +1808,7 @@
       renderShopping();
     }
 
-    showToast(t(id ? "category.updated" : "category.created"));
+    showToast(t(id ? "category.updated" : "category.created"), id ? "confirmation" : "add");
   }
 
   async function moveCategory(direction) {
@@ -1793,9 +1822,9 @@
     const currentOrder = Number(current.sort_order || index * 10 + 10);
     const targetOrder = Number(target.sort_order || targetIndex * 10 + 10);
     const first = await supabase.from("shopping_categories").update({ sort_order: targetOrder, updated_at: new Date().toISOString() }).eq("id", current.id);
-    if (first.error) return showToast(t("toast.updateError"));
+    if (first.error) return showToast(t("toast.updateError"), "warning");
     const second = await supabase.from("shopping_categories").update({ sort_order: currentOrder, updated_at: new Date().toISOString() }).eq("id", target.id);
-    if (second.error) return showToast(t("toast.updateError"));
+    if (second.error) return showToast(t("toast.updateError"), "warning");
     await loadAll();
     finishCategoryManagement();
   }
@@ -1803,11 +1832,11 @@
   async function deleteCategory() {
     const category = allShoppingCategories().find(row => row.key === categoryActionKey);
     if (!category?.id) return;
-    if (category.is_fallback) return showToast(t("category.fallbackProtected"));
+    if (category.is_fallback) return showToast(t("category.fallbackProtected"), "warning");
     if (!window.confirm(t("category.deleteConfirm"))) return;
 
     const { error } = await supabase.rpc("delete_shopping_category", { category_id: category.id });
-    if (error) return showToast(t("toast.deleteError"));
+    if (error) return showToast(t("toast.deleteError"), "warning");
 
     if (newShoppingCategory === category.key) newShoppingCategory = fallbackCategoryKey();
     if (shoppingCategoryFilter === category.key) shoppingCategoryFilter = "all";
@@ -1950,7 +1979,7 @@
   }
 
   function showShoppingFeedback(key, name) {
-    showToast(t(key).replace("{name}", () => name), true, key === "toast.shoppingAdded");
+    showActionFeedback(key, name, key === "toast.shoppingAdded" ? "add" : "warning");
   }
 
   async function hasShoppingDuplicate(name, excludeId = null) {
@@ -1972,7 +2001,7 @@
     if (error?.code === "23505") showShoppingFeedback("toast.shoppingDuplicate", name);
     else {
       console.error("shopping write", error);
-      showToast(t(fallbackKey), true);
+      showToast(t(fallbackKey), "warning");
     }
   }
 
@@ -2047,11 +2076,12 @@
       .eq("id", id);
 
     if (error) {
-      showToast(t("toast.updateError"));
+      showToast(t("toast.updateError"), "warning");
       renderShopping();
       return;
     }
 
+    showActionFeedback("toast.shoppingBought", item.name);
     await loadAll();
   }
 
@@ -2074,6 +2104,7 @@
           .update({ is_done: false, saved_for_later: false, updated_at: new Date().toISOString() })
           .eq("id", id);
         if (error) throw error;
+        showToast(t("toast.backToList"));
         await loadAll();
       });
       return;
@@ -2086,15 +2117,17 @@
   }
 
   async function deleteShopping(id) {
+    const item = shopping.find(row => row.id === id);
     if (pendingPurchases.has(id)) {
       clearTimeout(pendingPurchaseTimers.get(id));
       pendingPurchases.delete(id);
       pendingPurchaseTimers.delete(id);
     }
     const { error } = await supabase.from("shopping_items").delete().eq("id", id);
-    if (error) return showToast(t("toast.deleteError"));
+    if (error) return showToast(t("toast.deleteError"), "warning");
     shoppingActionItemId = null;
     closeSheets();
+    showActionFeedback(item ? "toast.shoppingDeleted" : "toast.itemDeleted", item?.name);
     await loadAll();
   }
 
@@ -2160,12 +2193,13 @@
   }
 
   async function clearBought() {
-    if (!shopping.some(item => item.is_done)) return showToast(t("toast.noBought"));
+    if (!shopping.some(item => item.is_done)) return showToast(t("toast.noBought"), "warning");
     const { error } = await supabase.from("shopping_items")
       .delete()
       .eq("household_id", household.id)
       .eq("is_done", true);
-    if (error) return showToast(t("toast.deleteError"));
+    if (error) return showToast(t("toast.deleteError"), "warning");
+    showToast(t("toast.boughtCleared"));
     await loadAll();
   }
 
@@ -2320,11 +2354,12 @@
         result = await supabase.from("home_purchases").insert(payload).select().single();
       }
       if (result.error || !result.data) {
-        showToast(t("purchase.saveError"));
+        showToast(t("purchase.saveError"), "warning");
         return;
       }
 
       const savedItem = result.data;
+      let photoSaved = true;
       try {
         if (homePurchasePhotoFile) {
           await uploadHomePurchasePhoto(savedItem, homePurchasePhotoFile);
@@ -2332,8 +2367,9 @@
           await removeHomePurchasePhoto(savedItem);
         }
       } catch (photoError) {
+        photoSaved = false;
         console.error(photoError);
-        showToast(photoError?.message === "photo-too-large" ? t("purchase.photoTooLarge") : t("purchase.photoError"));
+        showToast(photoError?.message === "photo-too-large" ? t("purchase.photoTooLarge") : t("purchase.photoError"), "warning");
       }
 
       closeSheets();
@@ -2341,7 +2377,10 @@
       homePurchasePhotoFile = null;
       homePurchaseRemovePhoto = false;
       homePurchaseEditingPhotoPath = null;
-      if (id) showToast(t("purchase.updated"));
+      if (photoSaved) {
+        if (id) showToast(t("purchase.updated"));
+        else showActionFeedback("toast.purchaseAdded", title, "add");
+      }
       await loadAll();
     } finally {
       setLoading(submitButton, false);
@@ -2352,6 +2391,8 @@
     pendingHomePurchaseTimers.delete(id);
     if (!pendingHomePurchases.has(id)) return;
     pendingHomePurchases.delete(id);
+    const item = homePurchases.find(row => row.id === id);
+    if (!item) return renderHomePurchases();
     const { error } = await supabase.from("home_purchases").update({
       status: "bought",
       bought_by: user.id,
@@ -2359,10 +2400,11 @@
       updated_at: new Date().toISOString()
     }).eq("id", id);
     if (error) {
-      showToast(t("toast.updateError"));
+      showToast(t("toast.updateError"), "warning");
       renderHomePurchases();
       return;
     }
+    showActionFeedback("toast.purchaseBought", item.title);
     await loadAll();
   }
 
@@ -2383,7 +2425,8 @@
       const { error } = await supabase.from("home_purchases").update({
         status: "todo", bought_by: null, bought_at: null, updated_at: new Date().toISOString()
       }).eq("id", id);
-      if (error) return showToast(t("toast.updateError"));
+      if (error) return showToast(t("toast.updateError"), "warning");
+      showToast(t("purchase.backToList"));
       await loadAll();
       return;
     }
@@ -2409,8 +2452,10 @@
       bought_at: nextStatus === "bought" ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
     }).eq("id", id);
-    if (error) return showToast(t("toast.updateError"));
+    if (error) return showToast(t("toast.updateError"), "warning");
     closeSheets();
+    if (nextStatus === "bought") showActionFeedback("toast.purchaseBought", item.title);
+    else showToast(t(nextStatus === "later" ? "purchase.savedLater" : "purchase.backToList"));
     await loadAll();
   }
 
@@ -2419,7 +2464,6 @@
     if (!item) return;
     const next = item.status === "later" ? "todo" : "later";
     await setHomePurchaseStatus(id, next);
-    showToast(next === "later" ? t("purchase.savedLater") : t("purchase.backToList"));
   }
 
   async function toggleHomePurchaseBoughtAction(id) {
@@ -2441,9 +2485,10 @@
       if (photoDeleteError) console.warn(photoDeleteError);
     }
     const { error } = await supabase.from("home_purchases").delete().eq("id", id);
-    if (error) return showToast(t("toast.deleteError"));
+    if (error) return showToast(t("toast.deleteError"), "warning");
     homePurchaseActionId = null;
     closeSheets();
+    showToast(t("toast.purchaseDeleted"));
     await loadAll();
   }
 
@@ -2463,7 +2508,7 @@
     if (partial.icon) payload.profile_icon = profileStyleDraft.icon;
     const { error } = await supabase.from("profiles").update(payload).eq("id", user.id);
     if (error) {
-      showToast(t("toast.updateError"));
+      showToast(t("toast.updateError"), "warning");
       await loadAll();
       return;
     }
@@ -2478,7 +2523,7 @@
     setLoading(button, true, currentLang === "uk" ? "Saving…" : "Enregistrement…");
     const { error } = await supabase.from("households").update({ shared_quote: value }).eq("id", household.id);
     setLoading(button, false);
-    if (error) return showToast(t("toast.updateError"));
+    if (error) return showToast(t("toast.updateError"), "warning");
     household.shared_quote = value;
     renderAll();
     showToast(t("profile.quoteSaved"));
@@ -2636,8 +2681,9 @@
       result = await supabase.from("house_tasks").insert(payload);
     }
 
-    if (result.error) return showToast(t("toast.saveTaskError"));
+    if (result.error) return showToast(t("toast.saveTaskError"), "warning");
     closeSheets();
+    showToast(t(id ? "toast.taskUpdated" : "toast.taskAdded"), id ? "confirmation" : "add");
     await loadAll();
   }
 
@@ -2651,7 +2697,8 @@
       completed_at: next ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
     }).eq("id", id);
-    if (error) return showToast(t("toast.updateError"));
+    if (error) return showToast(t("toast.updateError"), "warning");
+    showToast(t(next ? "toast.taskCompleted" : "toast.taskReopened"));
     await loadAll();
   }
 
@@ -2659,8 +2706,9 @@
     const id = $("taskId").value;
     if (!id) return;
     const { error } = await supabase.from("house_tasks").delete().eq("id", id);
-    if (error) return showToast(t("toast.deleteError"));
+    if (error) return showToast(t("toast.deleteError"), "warning");
     closeSheets();
+    showToast(t("toast.taskDeleted"));
     await loadAll();
   }
 
@@ -2670,10 +2718,10 @@
     const name = $("householdName").value.trim() || t("onboarding.defaultHome");
     const { data, error } = await supabase.rpc("create_household", { household_name: name });
     setLoading(button, false);
-    if (error) return showToast(error.message || t("toast.createError"));
+    if (error) return showToast(error.message || t("toast.createError"), "warning");
     await routeForUser();
     if (data?.[0]?.join_code) {
-      showToast(currentLang === "uk" ? `Home created: ${data[0].join_code}` : `Maison créée : ${data[0].join_code}`);
+      showToast(currentLang === "uk" ? `Home created: ${data[0].join_code}` : `Maison créée : ${data[0].join_code}`, "add");
     }
   }
 
@@ -2684,7 +2732,7 @@
     setLoading(button, true);
     const { error } = await supabase.rpc("join_household", { household_code: code });
     setLoading(button, false);
-    if (error) return showToast(t("toast.invalidCode"));
+    if (error) return showToast(t("toast.invalidCode"), "warning");
     await routeForUser();
     showToast(t("toast.joined"));
   }
@@ -2698,7 +2746,7 @@
       password: $("loginPassword").value
     });
     setLoading(button, false);
-    if (error) showToast(t("toast.loginError"));
+    if (error) showToast(t("toast.loginError"), "warning");
   }
 
   async function signup(event) {
@@ -2712,7 +2760,7 @@
       options: { data: { display_name: displayName } }
     });
     setLoading(button, false);
-    if (error) return showToast(error.message || t("toast.accountError"));
+    if (error) return showToast(error.message || t("toast.accountError"), "warning");
     if (!data.session) {
       showToast(t("toast.verifyEmail"));
     } else {
@@ -2728,8 +2776,8 @@
     const password = $("profileNewPassword").value;
     const confirmation = $("profileConfirmPassword").value;
 
-    if (password.length < 8) return showToast(t("toast.passwordTooShort"));
-    if (password !== confirmation) return showToast(t("toast.passwordMismatch"));
+    if (password.length < 8) return showToast(t("toast.passwordTooShort"), "warning");
+    if (password !== confirmation) return showToast(t("toast.passwordMismatch"), "warning");
 
     setLoading(button, true, currentLang === "uk" ? "Saving…" : "Enregistrement…");
     const { data, error } = await supabase.auth.updateUser({ password });
@@ -2737,7 +2785,7 @@
 
     if (error) {
       console.error("Profile password update error", error);
-      showToast(error.message || t("toast.passwordUpdateError"));
+      showToast(error.message || t("toast.passwordUpdateError"), "warning");
       return;
     }
 
@@ -2918,7 +2966,7 @@
       const file = event.target.files?.[0] || null;
       if (!file) return;
       if (!String(file.type || "").startsWith("image/") || file.size > 15 * 1024 * 1024) {
-        showToast(t("purchase.photoTooLarge"));
+        showToast(t("purchase.photoTooLarge"), "warning");
         event.target.value = "";
         return;
       }

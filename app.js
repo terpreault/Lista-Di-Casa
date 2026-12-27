@@ -712,13 +712,26 @@
     applyLanguage();
   }
 
-  function showToast(message, shoppingFeedback = false) {
+  function positionShoppingSuccessToast() {
+    const el = $("toast");
+    const viewport = window.visualViewport;
+    if (!el?.classList.contains("shopping-success") || !viewport) return;
+    if (Number.isFinite(viewport.height) && viewport.height > 0) {
+      // Use the visible part of the screen, including when the keyboard is open.
+      const top = (viewport.offsetTop || 0) + viewport.height * 0.44;
+      el.style.setProperty("--shopping-success-top", `${top}px`);
+    }
+  }
+
+  function showToast(message, shoppingFeedback = false, shoppingSuccess = false) {
     const el = $("toast");
     el.textContent = message;
     el.classList.toggle("shopping-feedback", shoppingFeedback);
+    el.classList.toggle("shopping-success", shoppingSuccess);
+    if (shoppingSuccess) positionShoppingSuccessToast();
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+    toastTimer = setTimeout(() => el.classList.remove("show"), shoppingSuccess ? 2700 : 2300);
   }
 
   function setView(name) {
@@ -861,6 +874,8 @@
     setSyncState();
     window.addEventListener("online", () => { setSyncState(); loadAll(); });
     window.addEventListener("offline", setSyncState);
+    window.visualViewport?.addEventListener("resize", positionShoppingSuccessToast);
+    window.visualViewport?.addEventListener("scroll", positionShoppingSuccessToast);
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./service-worker.js").catch(() => {});
@@ -1935,7 +1950,7 @@
   }
 
   function showShoppingFeedback(key, name) {
-    showToast(t(key).replace("{name}", () => name), true);
+    showToast(t(key).replace("{name}", () => name), true, key === "toast.shoppingAdded");
   }
 
   async function hasShoppingDuplicate(name, excludeId = null) {

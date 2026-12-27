@@ -2149,4 +2149,28 @@ textarea:focus {
   transform: translate(-50%, -8px);
 }
 .toast.shopping-feedback.show { transform: translate(-50%, 0); }
+/* Larger confirmation only: centred in the visible viewport, not under the keyboard. */
+.toast.shopping-feedback.shopping-success {
+  top: var(--shopping-success-top, 44dvh);
+  width: min(360px, calc(100% - 40px));
+  max-width: calc(100% - 40px);
+  padding: 18px 22px;
+  min-height: 60px;
+  border-radius: 18px;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 30px rgba(35,53,72,.25);
+  transform: translate(-50%, -50%) scale(.97);
+  transition: opacity .18s ease, transform .2s ease;
+}
+.toast.shopping-feedback.shopping-success.show {
+  transform: translate(-50%, -50%) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast.shopping-feedback.shopping-success { transition: none; }
+}
 #addShoppingBtn:disabled { opacity: .7; cursor: wait; }

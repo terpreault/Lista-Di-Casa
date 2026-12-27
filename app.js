@@ -209,12 +209,12 @@
       "toast.syncError": "Erreur de synchronisation.",
       "toast.addShoppingError": "Impossible d’ajouter cet article.",
       "toast.shoppingAdded": "{name} ajouté à la liste !",
-      "toast.shoppingBought": "{name} marqué comme acheté !",
-      "toast.shoppingDeleted": "{name} supprimé de la liste.",
+      "toast.shoppingBought": "{name} acheté !",
+      "toast.shoppingDeleted": "{name} supprimé.",
       "toast.itemDeleted": "Article supprimé.",
       "toast.boughtCleared": "Articles achetés effacés.",
       "toast.purchaseAdded": "{name} ajouté aux achats !",
-      "toast.purchaseBought": "{name} marqué comme acheté !",
+      "toast.purchaseBought": "{name} acheté !",
       "toast.purchaseDeleted": "Achat supprimé.",
       "toast.taskAdded": "Tâche ajoutée !",
       "toast.taskUpdated": "Tâche modifiée.",
@@ -445,12 +445,12 @@
       "toast.syncError": "Sync error.",
       "toast.addShoppingError": "Unable to add this item.",
       "toast.shoppingAdded": "{name} added to the list!",
-      "toast.shoppingBought": "{name} marked as bought!",
-      "toast.shoppingDeleted": "{name} removed from the list.",
+      "toast.shoppingBought": "{name} bought!",
+      "toast.shoppingDeleted": "{name} deleted.",
       "toast.itemDeleted": "Item deleted.",
       "toast.boughtCleared": "Bought items cleared.",
       "toast.purchaseAdded": "{name} added to purchases!",
-      "toast.purchaseBought": "{name} marked as bought!",
+      "toast.purchaseBought": "{name} bought!",
       "toast.purchaseDeleted": "Purchase deleted.",
       "toast.taskAdded": "Task added!",
       "toast.taskUpdated": "Task updated.",
@@ -747,12 +747,13 @@
     }
   }
 
-  // Shared CASAMI feedback: violet = adding; mint = confirmed; gold = warning.
+  // CASAMI feedback: violet = adding; mint = confirmed; gold = warning or deletion.
   function showToast(message, tone = "confirmation") {
     const el = $("toast");
     el.textContent = `${tone === "warning" ? "!" : "✓"} ${message}`;
     el.classList.toggle("toast-add", tone === "add");
     el.classList.toggle("toast-warning", tone === "warning");
+    el.classList.toggle("toast-deletion", tone === "deletion");
     positionActionToast();
     el.classList.add("show");
     clearTimeout(toastTimer);
@@ -764,7 +765,14 @@
   }
 
   function setView(name) {
+    const enteringApp = name === "app" && views.app.classList.contains("hidden");
     Object.entries(views).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
+    document.documentElement.classList.toggle("casami-app-open", name === "app");
+    if (enteringApp) {
+      // The document stays still; only the app's content pane scrolls.
+      window.scrollTo(0, 0);
+      if ($("appScroll")) $("appScroll").scrollTop = 0;
+    }
   }
 
   function setSyncState() {
@@ -1543,7 +1551,9 @@
   }
 
   function showPage(page, rerender = true) {
-    currentPage = page || "home";
+    const nextPage = page || "home";
+    const pageChanged = currentPage !== nextPage;
+    currentPage = nextPage;
     const labels = {
       home: "CASAMI",
       shopping: t("nav.shopping"),
@@ -1556,6 +1566,7 @@
     if (pageEl) pageEl.classList.add("active");
     qsa(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.page === currentPage));
     if ($("pageTitle")) $("pageTitle").textContent = labels[currentPage] || "CASAMI";
+    if (pageChanged && $("appScroll")) $("appScroll").scrollTop = 0;
     if (rerender && currentPage === "shopping") renderShoppingSuggestions(false);
   }
 
@@ -1842,7 +1853,7 @@
     if (shoppingCategoryFilter === category.key) shoppingCategoryFilter = "all";
     await loadAll();
     finishCategoryManagement();
-    showToast(t("category.deleted"));
+    showToast(t("category.deleted"), "deletion");
   }
 
   function openShoppingActions(item) {
@@ -2127,7 +2138,7 @@
     if (error) return showToast(t("toast.deleteError"), "warning");
     shoppingActionItemId = null;
     closeSheets();
-    showActionFeedback(item ? "toast.shoppingDeleted" : "toast.itemDeleted", item?.name);
+    showActionFeedback(item ? "toast.shoppingDeleted" : "toast.itemDeleted", item?.name, "deletion");
     await loadAll();
   }
 
@@ -2199,7 +2210,7 @@
       .eq("household_id", household.id)
       .eq("is_done", true);
     if (error) return showToast(t("toast.deleteError"), "warning");
-    showToast(t("toast.boughtCleared"));
+    showToast(t("toast.boughtCleared"), "deletion");
     await loadAll();
   }
 
@@ -2488,7 +2499,7 @@
     if (error) return showToast(t("toast.deleteError"), "warning");
     homePurchaseActionId = null;
     closeSheets();
-    showToast(t("toast.purchaseDeleted"));
+    showToast(t("toast.purchaseDeleted"), "deletion");
     await loadAll();
   }
 
@@ -2708,7 +2719,7 @@
     const { error } = await supabase.from("house_tasks").delete().eq("id", id);
     if (error) return showToast(t("toast.deleteError"), "warning");
     closeSheets();
-    showToast(t("toast.taskDeleted"));
+    showToast(t("toast.taskDeleted"), "deletion");
     await loadAll();
   }
 

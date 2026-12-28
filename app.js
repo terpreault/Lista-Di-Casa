@@ -116,7 +116,8 @@
       "history.use": "Utiliser {name}",
       "history.editName": "Modifier {name}",
       "history.deleteName": "Supprimer {name}",
-      "history.deleteConfirm": "Supprimer « {name} » des articles mémorisés ? Les courses en cours ne seront pas modifiées.",
+      "history.deleteConfirm": "Supprimer « {name} » des articles mémorisés ?",
+      "history.deleteDetail": "Les courses en cours ne seront pas modifiées.",
       "history.duplicate": "« {name} » est déjà mémorisé.",
       "history.updated": "{name} mis à jour.",
       "history.deleted": "{name} retiré des articles mémorisés.",
@@ -135,7 +136,9 @@
       "category.moveUp": "Monter",
       "category.moveDown": "Descendre",
       "category.delete": "Supprimer la catégorie",
-      "category.deleteConfirm": "Supprimer cette catégorie ? Les articles associés seront déplacés vers Autres.",
+      "category.deleteConfirm": "Supprimer « {name} » ?",
+      "common.cancel": "Annuler",
+      "category.deleteDetail": "Les articles associés seront déplacés vers Autres.",
       "category.fallbackProtected": "La catégorie Autres ne peut pas être supprimée.",
       "category.created": "Catégorie ajoutée.",
       "category.updated": "Catégorie modifiée.",
@@ -365,7 +368,8 @@
       "history.use": "Use {name}",
       "history.editName": "Edit {name}",
       "history.deleteName": "Delete {name}",
-      "history.deleteConfirm": "Remove “{name}” from remembered items? Your current shopping list will not change.",
+      "history.deleteConfirm": "Remove “{name}” from remembered items?",
+      "history.deleteDetail": "Your current shopping list will not change.",
       "history.duplicate": "“{name}” is already remembered.",
       "history.updated": "{name} updated.",
       "history.deleted": "{name} removed from remembered items.",
@@ -384,7 +388,9 @@
       "category.moveUp": "Move up",
       "category.moveDown": "Move down",
       "category.delete": "Delete category",
-      "category.deleteConfirm": "Delete this category? Its items will be moved to Other.",
+      "category.deleteConfirm": "Delete “{name}”?",
+      "common.cancel": "Cancel",
+      "category.deleteDetail": "Its items will be moved to Other.",
       "category.fallbackProtected": "The Other category cannot be deleted.",
       "category.created": "Category added.",
       "category.updated": "Category updated.",
@@ -586,6 +592,7 @@
   let homePurchaseRemovePhoto = false;
   let homePurchaseEditingPhotoPath = null;
   let homePurchasePreviewObjectUrl = null;
+  const syncingPurchases = new Set();
   const pendingPurchases = new Set();
   const pendingPurchaseTimers = new Map();
   const pendingHomePurchases = new Set();
@@ -778,6 +785,7 @@
       // Centre in the visible area, including when the mobile keyboard is open.
       const top = (viewport.offsetTop || 0) + viewport.height * 0.44;
       el.style.setProperty("--action-toast-top", `${top}px`);
+      $("deleteDialog")?.style.setProperty("--action-toast-top", `${top}px`);
     }
   }
 
@@ -1361,7 +1369,7 @@
 
   function renderShopping() {
     const host = $("shoppingList");
-    let shown = [...shopping];
+    let shown = shopping.filter(item => !syncingPurchases.has(item.id));
 
     if (shoppingFilter === "todo") shown = shown.filter(item => !item.is_done && !item.saved_for_later);
     if (shoppingFilter === "later") shown = shown.filter(item => !item.is_done && item.saved_for_later);
@@ -1897,11 +1905,35 @@
     finishCategoryManagement();
   }
 
+  function confirmDeletion(kind, name) {
+    const dialog = $("deleteDialog");
+    if (dialog.open) return Promise.resolve(false);
+    $("deleteQuestion").textContent = t(kind + ".deleteConfirm").replace("{name}", () => name);
+    $("deleteDetail").textContent = t(kind + ".deleteDetail");
+    $("deleteCancel").textContent = t("common.cancel");
+    $("deleteAccept").textContent = t("common.delete");
+    $("toast").classList.remove("show");
+    dialog.returnValue = "cancel";
+    positionActionToast();
+    return new Promise(resolve => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "delete"), { once: true });
+      dialog.onclick = event => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) dialog.close("cancel");
+      };
+      dialog.showModal();
+    });
+  }
+
   async function deleteCategory() {
     const category = allShoppingCategories().find(row => row.key === categoryActionKey);
     if (!category?.id) return;
     if (category.is_fallback) return showToast(t("category.fallbackProtected"), "warning");
-    if (!window.confirm(t("category.deleteConfirm"))) return;
+    const homeId = household?.id;
+    if (!await confirmDeletion("category", categoryDisplay(category.key))) return;
+    if (homeId !== household?.id || categoryActionKey !== category.key) return;
 
     const { error } = await supabase.rpc("delete_shopping_category", { category_id: category.id });
     if (error) return showToast(t("toast.deleteError"), "warning");
@@ -2153,8 +2185,9 @@
   async function deleteHistoryItem(id, button) {
     if (historyWriteInFlight || !household) return;
     const item = shoppingHistory.find(row => row.id === id);
-    if (!item || !window.confirm(t("history.deleteConfirm").replace("{name}", () => item.display_name))) return;
     const homeId = household.id;
+    if (!item || !await confirmDeletion("history", item.display_name)) return;
+    if (homeId !== household?.id || historyWriteInFlight) return;
     historyWriteInFlight = true;
     if (button) button.disabled = true;
     try {
@@ -2289,18 +2322,25 @@
     const item = shopping.find(row => row.id === id);
     if (!item) return renderShopping();
 
-    const { error } = await supabase.from("shopping_items")
-      .update({
-        is_done: true,
-        saved_for_later: false,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", id);
-
-    if (error) {
+    syncingPurchases.add(id);
+    renderShopping();
+    const changes = {
+      is_done: true,
+      saved_for_later: false,
+      updated_at: new Date().toISOString()
+    };
+    try {
+      const { data, error } = await supabase.from("shopping_items")
+        .update(changes).eq("id", id).select("id");
+      if (error || !data?.some(row => row.id === id)) throw error || new Error("Missing item");
+      const current = shopping.find(row => row.id === id);
+      if (current) Object.assign(current, changes);
+    } catch {
       showToast(t("toast.updateError"), "warning");
-      renderShopping();
       return;
+    } finally {
+      syncingPurchases.delete(id);
+      renderShopping();
     }
 
     showActionFeedback("toast.shoppingBought", item.name);
@@ -2308,6 +2348,7 @@
   }
 
   async function toggleShopping(id) {
+    if (syncingPurchases.has(id)) return;
     const item = shopping.find(row => row.id === id);
     if (!item) return;
 
@@ -2334,7 +2375,7 @@
 
     pendingPurchases.add(id);
     renderShopping();
-    const timer = setTimeout(() => completeShoppingAfterDelay(id), 2000);
+    const timer = setTimeout(() => completeShoppingAfterDelay(id), 200);
     pendingPurchaseTimers.set(id, timer);
   }
 

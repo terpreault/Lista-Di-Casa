@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.0.6" />
+  <link rel="stylesheet" href="style.css?v=9.0.8" />
 </head>
 <body>
 
@@ -30,6 +30,15 @@
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
+
+  <dialog id="deleteDialog" class="toast toast-warning show" aria-labelledby="deleteQuestion" aria-describedby="deleteDetail">
+    <strong id="deleteQuestion"></strong>
+    <p id="deleteDetail"></p>
+    <form method="dialog">
+      <button id="deleteCancel" value="cancel" autofocus></button>
+      <button id="deleteAccept" value="delete"></button>
+    </form>
+  </dialog>
 
   <main class="shell">
     <section id="authView" class="auth-view">
@@ -373,7 +382,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.0.6</p>
+        <p class="app-version">CASAMI · v9.0.8</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -642,6 +651,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.0.6"></script>
+  <script src="app.js?v=9.0.8"></script>
 </body>
 </html>

@@ -2268,3 +2268,37 @@ html.casami-app-open .shell {
 .history-library-delete { background: var(--yellow-soft); color: var(--ink); }
 .history-library-delete svg { width: 19px; height: 19px; }
 .history-library-action:disabled { opacity: .6; cursor: wait; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #shoppingList .list-item.purchase-pending {
+    animation: casamiBoughtExit 200ms ease-out forwards;
+  }
+  @keyframes casamiBoughtExit {
+    0%, 45% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-3px); }
+  }
+}
+
+/* Interactive warnings share the action pop-up surface and placement. */
+#deleteDialog:not([open]) { display: none; }
+#deleteDialog {
+  margin: 0; border: 0; right: auto; pointer-events: auto;
+  max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain;
+  gap: 8px; font-family: inherit;
+}
+#deleteDialog::backdrop { background: rgba(35,53,72,.19); }
+#deleteQuestion { font-weight: inherit; }
+#deleteDetail { font-size: 14px; font-weight: 500; margin: 0; line-height: 1.4; }
+#deleteDialog form { display: flex; width: 100%; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+#deleteDialog button {
+  flex: 1 1 105px; min-height: 44px; padding: 8px; border: none;
+  border-radius: 12px; font: inherit; font-size: 15px;
+  background: var(--surface); color: var(--ink);
+}
+#deleteDialog #deleteAccept { background: var(--ink); color: white; }
+#deleteDialog button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    #deleteDialog[open] { opacity: 0; transform: translate(-50%,-50%) scale(.97); }
+  }
+}

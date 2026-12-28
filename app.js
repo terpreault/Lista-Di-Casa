@@ -175,7 +175,7 @@
       "category.frozen": "Surgelés",
       "category.home": "Maison",
       "category.other": "Autres",
-      "house.addTask": "Ajouter une tâche…",
+      "house.addTask": "Ajouter une tâche",
       "house.toDo": "À faire",
       "house.done": "Faites",
       "house.taskLabel": "À faire",
@@ -188,7 +188,7 @@
       "house.empty": "Aucune tâche dans cette vue.",
       "house.tasksTab": "À faire",
       "house.purchasesTab": "À acheter",
-      "purchase.add": "Ajouter un achat…",
+      "purchase.add": "Ajouter un achat",
       "purchase.new": "Nouvel achat",
       "purchase.edit": "Modifier l’achat",
       "purchase.item": "Article",
@@ -447,7 +447,7 @@
       "category.frozen": "Frozen",
       "category.home": "Household",
       "category.other": "Other",
-      "house.addTask": "Add a task…",
+      "house.addTask": "Add a task",
       "house.toDo": "To do",
       "house.done": "Done",
       "house.taskLabel": "Task",
@@ -460,7 +460,7 @@
       "house.empty": "No tasks in this view.",
       "house.tasksTab": "To do",
       "house.purchasesTab": "To buy",
-      "purchase.add": "Add a purchase…",
+      "purchase.add": "Add a purchase",
       "purchase.new": "New purchase",
       "purchase.edit": "Edit purchase",
       "purchase.item": "Item",
@@ -730,10 +730,30 @@
     $("shoppingName").blur?.();
     if (document.activeElement && $("shoppingComposerSheet").contains?.(document.activeElement)) document.activeElement.blur();
   }
+  const composerPages = {
+    shopping: { sheet: "shoppingComposerSheet", label: "buy.title" },
+    house: { sheet: "taskSheet", label: "house.addTask", open: openTaskSheet },
+    purchases: { sheet: "homePurchaseSheet", label: "purchase.add", open: openHomePurchaseSheet }
+  };
+
+  function showEditor(prefix, editing) {
+    const sheet = $(prefix + "Sheet");
+    const submit = $(prefix + "Submit");
+    submit.className = editing ? "primary" : "buy-primary";
+    submit.textContent = editing ? t("common.save") : "＋ " + t("common.add");
+    sheet.classList.remove("hidden");
+    $("openShoppingComposer").setAttribute("aria-expanded", String(!editing));
+    fitComposer();
+    sheet.querySelector(".buy-fields").scrollTop = 0;
+    $(prefix + "Title").focus({preventScroll:true});
+  }
+
   function fitComposer() {
     const viewport = window.visualViewport;
-    const sheet = $("shoppingComposerSheet");
-    if (viewport && !sheet.classList.contains("hidden")) {
+    if (!viewport) return;
+    for (const entry of Object.values(composerPages)) {
+      const sheet = $(entry.sheet);
+      if (sheet.classList.contains("hidden")) continue;
       sheet.style.top = viewport.offsetTop + "px";
       sheet.style.height = viewport.height + "px";
       sheet.classList.toggle("keyboard-up", viewport.height < window.innerHeight * .82 || viewport.height < 550);
@@ -765,7 +785,9 @@
     window.visualViewport?.addEventListener("scroll",fitComposer);
     const trigger = $("openShoppingComposer");
     function revealComposer() {
-      if (!panel.classList.contains("hidden")) return;
+      const entry = composerPages[currentPage];
+      if (!entry || !$(entry.sheet).classList.contains("hidden")) return;
+      if (entry.open) return entry.open();
       panel.classList.remove("hidden");
       trigger.setAttribute("aria-expanded", "true");
       fitComposer();
@@ -1781,7 +1803,12 @@
     const nextPage = page || "home";
     const pageChanged = currentPage !== nextPage;
     currentPage = nextPage;
-    $("shoppingDock").classList.toggle("hidden", nextPage !== "shopping");
+    const entry = composerPages[nextPage];
+    $("shoppingDock").classList.toggle("hidden", !entry);
+    if (entry) {
+      $("composerDockLabel").textContent = t(entry.label);
+      $("openShoppingComposer").setAttribute?.("aria-controls", entry.sheet);
+    }
     const labels = {
       home: "CASAMI",
       shopping: t("nav.shopping"),
@@ -1806,8 +1833,7 @@
     $("taskUrgent").checked = !!task?.is_urgent;
     $("taskSheetTitle").textContent = task ? t("house.editTask") : t("house.newTask");
     $("deleteTaskBtn").classList.toggle("hidden", !task);
-    $("taskSheet").classList.remove("hidden");
-    setTimeout(() => $("taskTitle").focus(), 100);
+    showEditor("task", !!task);
   }
 
   function categoryPickerTitleForTarget() {
@@ -2719,8 +2745,7 @@
     }
     renderHomePurchasePhotoEditor(item ? (homePurchasePhotoUrls.get(item.id) || "") : "");
     $("homePurchaseSheetTitle").textContent = item ? t("purchase.edit") : t("purchase.new");
-    $("homePurchaseSheet").classList.remove("hidden");
-    setTimeout(() => $("homePurchaseTitle").focus(), 100);
+    showEditor("homePurchase", !!item);
   }
 
   function openHomePurchaseActions(item) {
@@ -3076,6 +3101,7 @@
     sheet.classList.add("sheet-dismissing");
     setTimeout(() => {
       if (backdrop.id === "shoppingComposerSheet") closeShoppingComposer();
+      else if (backdrop.id === "taskSheet" || backdrop.id === "homePurchaseSheet") closeSheets();
       else if (backdrop.id === "categoryPickerSheet") closeCategoryPicker();
       else if (backdrop.id === "categoryActionsSheet") finishCategoryManagement();
       else if (backdrop.id === "categoryEditSheet") closeCategoryEditor();
@@ -3450,7 +3476,6 @@
       if (purchaseToggle) toggleHomePurchase(purchaseToggle.dataset.homePurchaseToggle);
     });
 
-    $("openTaskComposer").addEventListener("click", () => openTaskSheet());
     $("taskForm").addEventListener("submit", saveTask);
     $("closeTaskSheet").addEventListener("click", closeSheets);
     $("deleteTaskBtn").addEventListener("click", deleteTask);
@@ -3481,7 +3506,6 @@
       renderHomePurchases();
     }));
 
-    $("openHomePurchaseComposer").addEventListener("click", () => openHomePurchaseSheet());
     $("homePurchasePrivateToggle").addEventListener("change", event => {
       const isPrivate = event.target.checked;
       if (isPrivate) $("homePurchaseAssignee").value = user.id;

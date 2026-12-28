@@ -2347,17 +2347,17 @@ html.casami-app-open .shell {
 #shoppingPage .category-filter-control { display: block; padding: 0; }
 #shoppingCategoryFilterTrigger { min-height: 44px; font-size: var(--type-label); padding-inline: 14px; }
 #profilePage .history-library-trigger { min-height: 50px; margin: 0 0 14px; }
-#shoppingComposerSheet { bottom: auto; height: 100dvh; }
+#shoppingComposerSheet, #taskSheet, #homePurchaseSheet { bottom: auto; height: 100dvh; }
 .buy-sheet { display: flex; flex-direction: column; max-height: min(94%, 680px);
   padding: 10px 18px calc(10px + var(--safe-bottom)); overflow: hidden; }
 .buy-sheet .sheet-head { margin: 0 0 9px; }
 .buy-sheet .sheet-handle, .buy-sheet .sheet-head { flex: none; }
-#shoppingComposerForm { min-height: 0; display: flex; flex-direction: column; gap: 0; }
+#shoppingComposerForm, .dock-form { min-height: 0; display: flex; flex-direction: column; gap: 0; }
 .buy-fields {
   min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   margin-inline: -5px; padding: 4px 5px 12px;
 }
-.buy-fields > * + * { margin-top: 14px; }
+#shoppingComposerForm .buy-fields > * + * { margin-top: 14px; }
 .buy-sheet .shopping-suggestions {
   position: static; margin-top: 6px; max-height: 165px; box-shadow: none;
   overscroll-behavior: contain;
@@ -2413,13 +2413,13 @@ html.casami-app-open .shell {
   border-radius: 17px; min-height: 50px; font-size: var(--type-action); letter-spacing: -.15px;
 }
 #openShoppingComposer.lifting { transition: none; }
-#shoppingFilters { padding-top: 2px; }
-#shoppingComposerSheet .buy-sheet {
+#shoppingFilters, #taskFilters, #homePurchaseFilters { padding-top: 2px; }
+.sheet-backdrop .buy-sheet {
   border-radius: 26px 26px 0 0; margin-bottom: 0;
   box-shadow: 0 -12px 40px rgba(35,53,72,.09);
 }
 @media (prefers-reduced-motion: no-preference) {
-  #shoppingComposerSheet .buy-sheet { animation: riseToKeyboard .25s cubic-bezier(.2,.8,.25,1); }
+  .sheet-backdrop .buy-sheet { animation: riseToKeyboard .25s cubic-bezier(.2,.8,.25,1); }
   @keyframes riseToKeyboard { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }
 .buy-category-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: end; }
@@ -2448,7 +2448,7 @@ html.casami-app-open .shell {
 #addShoppingMore { border-radius: 15px; background: var(--lavender-soft); color: #623BC0; line-height: 1.2; padding: 6px 9px; }
 #addShoppingBtn { min-height: 49px; box-shadow: none; }
 #shoppingComposerSheet.keyboard-up .sheet-head { margin-bottom: 4px; }
-.keyboard-up .buy-fields > * + * { margin-top: 10px; }
+.keyboard-up #shoppingComposerForm .buy-fields > * + * { margin-top: 10px; }
 .keyboard-up .buy-fields { padding-bottom: 8px; }
 .keyboard-up .buy-sheet .shopping-suggestions { max-height: 125px; }
 @media (max-width:390px) {
@@ -2569,7 +2569,7 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 .step-qty { border-radius: var(--control-radius); height: var(--field-size); }
 .form-category-trigger > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 #shoppingName { font-size: var(--type-action); font-weight: 600; }
-.buy-fields > * + * { margin-top: 16px; }
+#shoppingComposerForm .buy-fields > * + * { margin-top: 16px; }
 #shoppingCategoryTrigger, #shoppingUrgentBtn {
   align-self: end; height: var(--field-size); border-radius: var(--control-radius);
 }
@@ -2603,3 +2603,6 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
   #addShoppingBtn { gap: 3px; padding-inline: 4px; }
   .bottom-nav.five-tabs .nav-button { padding-inline: 0; }
 }
+
+.dock-form > button { flex: none; }
+.dock-form .buy-fields { grid-auto-rows: max-content; }

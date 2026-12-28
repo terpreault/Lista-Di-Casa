@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.2.0" />
+  <link rel="stylesheet" href="style.css?v=9.2.1" />
 </head>
 <body>
 
@@ -238,11 +238,6 @@
         <div id="shoppingCounter" class="sr-only">0 à acheter</div>
       </div>
 <div id="housePage" class="page">
-        <button id="openTaskComposer" class="task-composer-row">
-          <span data-i18n="house.addTask">Ajouter une tâche…</span>
-          <b>+</b>
-        </button>
-
         <div class="filter-row two-cols semantic-filters" id="taskFilters">
           <button class="chip status-active active" aria-pressed="true" data-filter="todo" data-i18n="house.toDo">À faire</button>
           <button class="chip status-done" aria-pressed="false" data-filter="done" data-i18n="house.done">Faites</button>
@@ -252,11 +247,6 @@
       </div>
 
       <div id="purchasesPage" class="page">
-        <button id="openHomePurchaseComposer" class="task-composer-row purchase-composer-row">
-          <span data-i18n="purchase.add">Ajouter un achat…</span>
-          <b>+</b>
-        </button>
-
         <div class="filter-row two-cols semantic-filters" id="homePurchaseFilters">
           <button class="chip status-active active" aria-pressed="true" data-purchase-filter="todo"><span data-i18n="purchase.toBuy">À acheter</span> <span id="homePurchaseTodoCount">0</span></button>
           <button class="chip status-done" aria-pressed="false" data-purchase-filter="bought"><span data-i18n="purchase.bought">Achetés</span> <span id="homePurchaseBoughtCount">0</span></button>
@@ -359,13 +349,13 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.2.0</p>
+        <p class="app-version">CASAMI · v9.2.1</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
       </div><!-- /app-scroll -->
       <div id="shoppingDock" class="hidden">
-        <button id="openShoppingComposer" class="buy-primary" type="button" aria-haspopup="dialog" aria-controls="shoppingComposerSheet" aria-expanded="false"><span aria-hidden="true">＋</span><span data-i18n="buy.title">Ajouter un article</span></button>
+        <button id="openShoppingComposer" class="buy-primary" type="button" aria-haspopup="dialog" aria-controls="shoppingComposerSheet" aria-expanded="false"><span aria-hidden="true">＋</span><span id="composerDockLabel">Ajouter un article</span></button>
       </div>
       <nav class="bottom-nav five-tabs">
         <button class="nav-button active" data-page="home">
@@ -416,10 +406,11 @@
   </div>
 
   <div id="taskSheet" class="sheet-backdrop hidden">
-    <section class="sheet">
+    <section class="sheet buy-sheet" role="dialog" aria-modal="true" aria-labelledby="taskSheetTitle">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 id="taskSheetTitle">Nouvelle tâche</h3><button id="closeTaskSheet" class="icon-button">×</button></div>
-      <form id="taskForm" class="form-stack">
+      <div class="sheet-head"><h3 id="taskSheetTitle">Nouvelle tâche</h3><button id="closeTaskSheet" class="icon-button" data-i18n-aria="buy.close">×</button></div>
+      <form id="taskForm" class="dock-form">
+        <div class="buy-fields form-stack">
         <input id="taskId" type="hidden" />
         <label><span data-i18n="house.taskLabel">À faire</span><input id="taskTitle" type="text" data-i18n-placeholder="house.taskPlaceholder" placeholder="Ex. Changer l’ampoule" maxlength="120" required /></label>
         <label><span data-i18n="house.assignee">Pour qui ?</span>
@@ -430,17 +421,19 @@
           <input id="taskUrgent" type="checkbox" class="switch-input" />
           <span class="switch"></span>
         </label>
-        <button class="primary" type="submit" data-i18n="common.save">Enregistrer</button>
         <button id="deleteTaskBtn" class="danger-link hidden" type="button" data-i18n="house.deleteTask">Supprimer cette tâche</button>
+        </div>
+        <button id="taskSubmit" class="buy-primary" type="submit">Ajouter</button>
       </form>
     </section>
   </div>
 
   <div id="homePurchaseSheet" class="sheet-backdrop hidden">
-    <section class="sheet">
+    <section class="sheet buy-sheet" role="dialog" aria-modal="true" aria-labelledby="homePurchaseSheetTitle">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 id="homePurchaseSheetTitle" data-i18n="purchase.new">Nouvel achat</h3><button id="closeHomePurchaseSheet" class="icon-button">×</button></div>
-      <form id="homePurchaseForm" class="form-stack">
+      <div class="sheet-head"><h3 id="homePurchaseSheetTitle">Nouvel achat</h3><button id="closeHomePurchaseSheet" class="icon-button" data-i18n-aria="buy.close">×</button></div>
+      <form id="homePurchaseForm" class="dock-form">
+        <div class="buy-fields form-stack">
         <input id="homePurchaseId" type="hidden" />
         <label><span data-i18n="purchase.item">Article</span><input id="homePurchaseTitle" type="text" data-i18n-placeholder="purchase.placeholder" placeholder="Ex. Lampe de bureau" maxlength="120" required /></label>
         <label><span data-i18n="house.assignee">Pour qui ?</span><select id="homePurchaseAssignee"><option value="">N’importe qui</option></select></label>
@@ -477,7 +470,8 @@
           <input id="homePurchasePrivateToggle" type="checkbox" class="switch-input" />
           <span class="switch private-switch"></span>
         </label>
-        <button class="primary" type="submit" data-i18n="common.save">Enregistrer</button>
+        </div>
+        <button id="homePurchaseSubmit" class="buy-primary" type="submit">Ajouter</button>
       </form>
     </section>
   </div>
@@ -690,6 +684,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.2.0"></script>
+  <script src="app.js?v=9.2.1"></script>
 </body>
 </html>

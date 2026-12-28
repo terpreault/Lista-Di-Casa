@@ -585,6 +585,9 @@
   let categoryEditorReturnTarget = null;
   let categoryPickerTarget = null;
   let categoryDragJustEnded = false;
+  let quoteDraftOwner = null;
+  let profileWrites = Promise.resolve();
+  let pendingStyle = null;
   let profileStyleDraft = { color: "#8A5CFF", icon: "initial" };
   let homePurchaseActionId = null;
   let homePurchasePhotoUrls = new Map();
@@ -1017,6 +1020,8 @@
 
     if (!user) {
       household = null;
+      pendingStyle = null;
+      quoteDraftOwner = null;
       members = [];
       shopping = [];
       shoppingHistory = [];
@@ -1328,15 +1333,9 @@
     $("shoppingLaterCount").textContent = `(${laterShopping})`;
     $("shoppingDoneCount").textContent = `(${boughtShopping})`;
 
-    const me = currentMember();
     if ($("profileName")) $("profileName").textContent = currentName();
     if ($("profileEmail")) $("profileEmail").textContent = user?.email || "";
-    if ($("profileAvatar")) {
-      $("profileAvatar").textContent = profileIcon(me || { display_name: currentName() });
-      $("profileAvatar").style.setProperty("--profile-color", profileColor(me?.profile_color));
-    }
-    if ($("sharedHomeQuote")) $("sharedHomeQuote").textContent = household?.shared_quote || t("home.quote");
-    if ($("sharedQuoteInput") && document.activeElement !== $("sharedQuoteInput")) $("sharedQuoteInput").value = household?.shared_quote || t("home.quote").replace(/^«\s*|\s*»$/g, "");
+    renderSharedQuote();
     if ($("profileHouseholdName")) $("profileHouseholdName").textContent = household?.name || t("onboarding.defaultHome");
     if ($("profileMemberCount")) $("profileMemberCount").textContent = members.length;
 
@@ -1580,10 +1579,27 @@
     `).join("");
   }
 
+  function quoteOwner() {
+    return household && user ? user.id + "/" + household.id : null;
+  }
+
+  function renderSharedQuote() {
+    const saved = household?.shared_quote || t("home.quote");
+    $("sharedHomeQuote").textContent = saved;
+    if (!quoteDraftOwner || quoteDraftOwner !== quoteOwner()) {
+      quoteDraftOwner = null;
+      $("sharedQuoteInput").value = saved;
+    }
+  }
+
   function renderProfileStyle() {
     const me = currentMember() || { display_name: currentName(), profile_color: profileStyleDraft.color, profile_icon: profileStyleDraft.icon };
-    profileStyleDraft = { color: profileColor(me.profile_color), icon: me.profile_icon || "initial" };
+    profileStyleDraft = pendingStyle && pendingStyle.id === user?.id
+      ? pendingStyle.style
+      : { color: profileColor(me.profile_color), icon: me.profile_icon || "initial" };
     const iconText = profileStyleDraft.icon === "initial" ? String(currentName() || "C").slice(0, 1).toUpperCase() : profileStyleDraft.icon;
+    $("profileAvatar").textContent = iconText;
+    $("profileAvatar").style.setProperty("--profile-color", profileStyleDraft.color);
     if ($("profileStylePreview")) {
       $("profileStylePreview").textContent = iconText;
       $("profileStylePreview").style.setProperty("--profile-color", profileStyleDraft.color);
@@ -2755,41 +2771,68 @@
     await loadAll();
   }
 
-  async function saveProfileStyle(partial) {
-    const me = currentMember();
-    profileStyleDraft = {
-      color: profileColor(partial.color || profileStyleDraft.color || me?.profile_color),
-      icon: partial.icon || profileStyleDraft.icon || me?.profile_icon || "initial"
-    };
-    if (me) {
-      me.profile_color = profileStyleDraft.color;
-      me.profile_icon = profileStyleDraft.icon;
-    }
+  function saveProfileStyle(partial) {
+    if (!user || !currentMember()) return;
+    const id = user.id;
+    const style = { ...profileStyleDraft, ...partial };
+    const request = { id, style };
+    pendingStyle = request;
     renderProfileStyle();
-    const payload = {};
-    if (partial.color) payload.profile_color = profileStyleDraft.color;
-    if (partial.icon) payload.profile_icon = profileStyleDraft.icon;
-    const { error } = await supabase.from("profiles").update(payload).eq("id", user.id);
-    if (error) {
-      showToast(t("toast.updateError"), "warning");
-      await loadAll();
-      return;
-    }
-    await loadAll();
-    showToast(t("profile.styleSaved"));
+    const payload = partial.color ? { profile_color: style.color } : { profile_icon: style.icon };
+    // Preserve tap order without blocking the preview or writing another member's settings.
+    profileWrites = profileWrites.catch(() => {}).then(async () => {
+      if (user?.id !== id) return;
+      let saved = false;
+      try {
+        const { data, error } = await supabase.from("profiles").update(payload)
+          .eq("id", id).select("id,profile_color,profile_icon").single();
+        if (error || data?.id !== id) throw error || new Error("Missing profile");
+        if (user?.id !== id) return;
+        const me = currentMember();
+        if (me) Object.assign(me, data);
+        saved = true;
+      } catch {
+        if (user?.id === id) showToast(t("toast.updateError"), "warning");
+      } finally {
+        if (pendingStyle === request) {
+          pendingStyle = null;
+          if (user?.id === id) {
+            renderProfileStyle();
+            renderMembers();
+            if (saved) showToast(t("profile.styleSaved"));
+          }
+        }
+      }
+    });
+    return profileWrites;
   }
 
   async function saveSharedQuote() {
-    const value = $("sharedQuoteInput").value.trim();
-    if (!value) return;
+    const input = $("sharedQuoteInput");
+    const value = input.value.trim();
     const button = $("saveSharedQuoteBtn");
+    const owner = quoteOwner();
+    if (!owner || button.disabled) return;
+    if (!value) {
+      input.focus();
+      return showToast(currentLang === "uk" ? "Enter a welcome phrase." : "Écris une phrase d’accueil.", "warning");
+    }
+    const original = input.value;
     setLoading(button, true, currentLang === "uk" ? "Saving…" : "Enregistrement…");
-    const { error } = await supabase.from("households").update({ shared_quote: value }).eq("id", household.id);
-    setLoading(button, false);
-    if (error) return showToast(t("toast.updateError"), "warning");
-    household.shared_quote = value;
-    renderAll();
-    showToast(t("profile.quoteSaved"));
+    try {
+      const { data, error } = await supabase.from("households").update({ shared_quote: value })
+        .eq("id", household.id).select("shared_quote").single();
+      if (owner !== quoteOwner()) return;
+      if (error || !data?.shared_quote) throw error || new Error("Missing quote");
+      household.shared_quote = data.shared_quote;
+      if (input.value === original) quoteDraftOwner = null;
+      renderSharedQuote();
+      showToast(t("profile.quoteSaved"));
+    } catch {
+      if (owner === quoteOwner()) showToast(t("toast.updateError"), "warning");
+    } finally {
+      setLoading(button, false);
+    }
   }
 
   function openPhotoViewer(itemId) {
@@ -2803,7 +2846,9 @@
   function closePhotoViewer() {
     $("photoViewer").classList.add("hidden");
     $("photoViewer").setAttribute("aria-hidden", "true");
-    $("photoViewerImage").src = "";
+    $("photoViewerImage").removeAttribute("src");
+    $("photoViewer").style.background = "";
+    $("photoViewer").classList.remove("is-dragging");
     $("photoViewer").style.transform = "";
     $("photoViewerImage").style.transform = "";
   }
@@ -2813,29 +2858,33 @@
     let startY = 0;
     let deltaY = 0;
     viewer.addEventListener("pointerdown", event => {
-      if (event.target.closest("#closePhotoViewer")) return;
+      if (event.isPrimary === false || event.target.closest("#closePhotoViewer")) return;
+      const pointer = event.pointerId;
+      viewer.classList.add("is-dragging");
       startY = event.clientY;
       deltaY = 0;
       const move = moveEvent => {
+        if (moveEvent.pointerId !== pointer) return;
         deltaY = Math.max(0, moveEvent.clientY - startY);
-        if (!deltaY) return;
         moveEvent.preventDefault();
         $("photoViewerImage").style.transform = `translateY(${deltaY}px) scale(${Math.max(.88, 1 - deltaY / 1200)})`;
         viewer.style.background = `rgba(20,25,31,${Math.max(.15, .92 - deltaY / 500)})`;
       };
-      const end = () => {
+      const end = release => {
+        if (release.pointerId !== pointer) return;
+        viewer.classList.remove("is-dragging");
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", end);
-        if (deltaY > 95) closePhotoViewer();
+        if (release.type === "pointerup" && release.clientY - startY > 75) closePhotoViewer();
         else {
           $("photoViewerImage").style.transform = "";
           viewer.style.background = "";
         }
       };
       window.addEventListener("pointermove", move, { passive: false });
-      window.addEventListener("pointerup", end, { once: true });
-      window.addEventListener("pointercancel", end, { once: true });
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
     });
   }
 
@@ -3313,6 +3362,9 @@
     $("profileIconChoices").addEventListener("click", event => {
       const choice = event.target.closest("[data-profile-icon]");
       if (choice) saveProfileStyle({ icon: choice.dataset.profileIcon });
+    });
+    $("sharedQuoteInput").addEventListener("input", event => {
+      quoteDraftOwner = event.target.value === household?.shared_quote ? null : quoteOwner();
     });
     $("saveSharedQuoteBtn").addEventListener("click", saveSharedQuote);
     $("sharedQuoteInput").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); saveSharedQuote(); } });

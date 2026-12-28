@@ -2302,3 +2302,7 @@ html.casami-app-open .shell {
     #deleteDialog[open] { opacity: 0; transform: translate(-50%,-50%) scale(.97); }
   }
 }
+
+#sharedHomeQuote { min-width: 0; overflow-wrap: anywhere; }
+#photoViewerImage { user-select: none; -webkit-user-drag: none; }
+#photoViewer.is-dragging img { transition: none; }

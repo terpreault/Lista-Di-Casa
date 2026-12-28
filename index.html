@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.2.1" />
+  <link rel="stylesheet" href="style.css?v=9.2.2" />
 </head>
 <body>
 
@@ -349,7 +349,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.2.1</p>
+        <p class="app-version">CASAMI · v9.2.2</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -416,7 +416,7 @@
         <label><span data-i18n="house.assignee">Pour qui ?</span>
           <select id="taskAssignee"><option value="">N’importe qui</option></select>
         </label>
-        <label class="toggle-line">
+        <label class="toggle-line urgent-line">
           <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="house.urgentHelp">Mettre cette tâche en priorité</small></div>
           <input id="taskUrgent" type="checkbox" class="switch-input" />
           <span class="switch"></span>
@@ -460,7 +460,7 @@
 
         <label><span data-i18n="purchase.note">Note</span><textarea id="homePurchaseNote" data-i18n-placeholder="purchase.notePlaceholder" placeholder="Couleur, dimensions, référence…" maxlength="500" rows="3"></textarea></label>
         <label><span data-i18n="purchase.link">Lien</span><input id="homePurchaseUrl" type="url" inputmode="url" placeholder="https://…" maxlength="1000" /></label>
-        <label class="toggle-line">
+        <label class="toggle-line urgent-line">
           <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="purchase.urgentHelp">Mettre cet achat en priorité</small></div>
           <input id="homePurchaseUrgentToggle" type="checkbox" class="switch-input" />
           <span class="switch"></span>
@@ -516,8 +516,12 @@
               <select id="shoppingCategory" tabindex="-1" class="native-category-select" aria-label="Catégorie"></select>
               <button id="shoppingCategoryTrigger" class="category-select-trigger" type="button"><span id="shoppingCategoryTriggerLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button>
           </div>
-            <button id="shoppingUrgentBtn" class="shopping-urgent-button" type="button" aria-pressed="false" data-i18n-title="common.urgent" title="Urgent"><b>!</b><span data-i18n="common.urgent">Urgent</span></button>
           </div>
+          <label class="toggle-line urgent-line">
+          <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="shopping.urgentHelp">Mettre cet article en priorité</small></div>
+          <input id="shoppingUrgent" type="checkbox" class="switch-input" />
+          <span class="switch"></span>
+        </label>
         </div>
         <div class="buy-buttons">
           <button type="submit" id="addShoppingBtn" class="buy-primary"><span aria-hidden="true">＋</span><span data-i18n="common.add">Ajouter</span></button>
@@ -563,7 +567,7 @@
           <input id="shoppingEditQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
         </div>
         <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span><select id="shoppingEditCategory" class="native-category-select"></select><button id="shoppingEditCategoryTrigger" class="category-select-trigger form-category-trigger" type="button"><span id="shoppingEditCategoryTriggerLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button></div>
-        <label class="toggle-line">
+        <label class="toggle-line urgent-line">
           <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="shopping.urgentHelp">Mettre cet article en priorité</small></div>
           <input id="shoppingEditUrgent" type="checkbox" class="switch-input" />
           <span class="switch"></span>
@@ -604,7 +608,7 @@
           <input id="historyEditQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
         </div>
         <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span><select id="historyEditCategory" class="native-category-select" tabindex="-1" aria-hidden="true"></select><button id="historyEditCategoryTrigger" class="category-select-trigger form-category-trigger" type="button"><span id="historyEditCategoryLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button></div>
-        <label class="toggle-line">
+        <label class="toggle-line urgent-line">
           <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="shopping.urgentHelp">Mettre cet article en priorité</small></div>
           <input id="historyEditUrgent" type="checkbox" class="switch-input" />
           <span class="switch"></span>
@@ -684,6 +688,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.2.1"></script>
+  <script src="app.js?v=9.2.2"></script>
 </body>
 </html>

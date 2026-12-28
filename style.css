@@ -279,26 +279,6 @@ body { overscroll-behavior: none; }
 
 .shopping-add-area { position: relative; z-index: 12; }
 .shopping-composer { grid-template-columns: minmax(0,1fr) 54px 42px; }
-.shopping-urgent-button {
-  width: 34px;
-  height: 34px;
-  align-self: end;
-  justify-self: center;
-  border-radius: 11px;
-  border: 1px solid #F1DF9A;
-  background: #FFF9E5;
-  color: #B48714;
-  font-weight: 700;
-  font-size: 17px;
-  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
-}
-.shopping-urgent-button.active {
-  background: var(--yellow);
-  color: #654A0B;
-  border-color: var(--yellow);
-  box-shadow: 0 5px 12px rgba(255,201,74,.28);
-  transform: scale(1.03);
-}
 .filter-row.four-cols { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; }
 .filter-row.four-cols .chip { font-size: 9px; padding-inline: 4px; }
 
@@ -411,19 +391,6 @@ body { overscroll-behavior: none; }
   font-size: 10px;
   box-shadow: none;
 }
-.shopping-urgent-button {
-  width: auto;
-  min-width: 76px;
-  height: auto;
-  min-height: 38px;
-  padding: 0 11px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 10px;
-}
-.shopping-urgent-button b { font-size: 15px; line-height: 1; }
 .category-filter-control {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -527,7 +494,6 @@ body { overscroll-behavior: none; }
 @media (max-width: 390px) {
   .shopping-category-select { grid-template-columns: 1fr; gap: 2px; padding-left: 8px; }
   .shopping-category-select > span { display: none; }
-  .shopping-urgent-button { min-width: 68px; padding-inline: 9px; }
   .category-filter-control { grid-template-columns: 1fr; gap: 3px; }
   .category-filter-control > span { display: none; }
   .suggestion-badges .badge.category { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
@@ -976,16 +942,6 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 2px 7px rgba(32,48,58,.06);
 }
 
-.shopping-urgent-button {
-  border-color: rgba(229,182,73,.42);
-  background: var(--yellow-soft);
-  color: #87681D;
-}
-.shopping-urgent-button.active {
-  background: var(--yellow);
-  color: #55400E;
-  box-shadow: 0 5px 12px rgba(229,182,73,.18);
-}
 
 .shopping-suggestions,
 .sheet-action {
@@ -1479,17 +1435,6 @@ textarea:focus {
 }
 
 /* Shopping urgent control */
-.shopping-urgent-button {
-  background: var(--yellow-soft);
-  border-color: rgba(255,200,61,.55);
-  color: var(--yellow-dark);
-}
-.shopping-urgent-button.active {
-  background: var(--yellow);
-  color: var(--ink);
-  border-color: var(--yellow);
-  box-shadow: 0 6px 14px rgba(255,200,61,.24);
-}
 
 /* STATUS SYSTEM
    Toutes = Lavender
@@ -2368,8 +2313,6 @@ html.casami-app-open .shell {
 #shoppingCategoryTrigger { min-height: 46px; border: 1px solid var(--line); font-size: var(--type-action);
   padding-inline: 14px; background: white; }
 #shoppingCategoryTriggerLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#shoppingUrgentBtn { font-size: var(--type-label); min-height: 44px; padding-inline: 16px; border-radius: 14px; }
-#shoppingUrgentBtn.active::after { content: "✓"; font-weight: 700; }
 .buy-buttons { flex: none; padding-top: 10px; border-top: 1px solid var(--line); }
 #addShoppingMore { display: block; width: 100%; min-height: 44px; border: 0; background: transparent;
   color: #6841C5; font-weight: 700; font-size: var(--type-body); }
@@ -2422,10 +2365,9 @@ html.casami-app-open .shell {
   .sheet-backdrop .buy-sheet { animation: riseToKeyboard .25s cubic-bezier(.2,.8,.25,1); }
   @keyframes riseToKeyboard { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }
-.buy-category-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: end; }
+.buy-category-row { display: grid; grid-template-columns: minmax(0,1fr); }
 .buy-category-row .form-field-block { grid-template-columns: minmax(0,1fr); min-width: 0; position: relative; }
-#shoppingCategoryTrigger, #shoppingUrgentBtn { height: 46px; min-width: 0; border-radius: 14px; }
-#shoppingUrgentBtn { padding: 0 14px; gap: 5px; }
+#shoppingCategoryTrigger { height: 46px; min-width: 0; border-radius: 14px; }
 #shoppingComposerSheet .sheet-head { margin-bottom: 10px; }
 #buyTitle { font-size: var(--type-panel); letter-spacing: -.5px; }
 #shoppingName { background: white; font-size: var(--type-action); font-weight: 600; }
@@ -2570,14 +2512,9 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 .form-category-trigger > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 #shoppingName { font-size: var(--type-action); font-weight: 600; }
 #shoppingComposerForm .buy-fields > * + * { margin-top: 16px; }
-#shoppingCategoryTrigger, #shoppingUrgentBtn {
+#shoppingCategoryTrigger {
   align-self: end; height: var(--field-size); border-radius: var(--control-radius);
 }
-#shoppingUrgentBtn {
-  font-size: var(--type-label); font-weight: 700; transform: none;
-  white-space: nowrap;
-}
-#shoppingUrgentBtn:active { transform: scale(.98); }
 .buy-primary, .primary, .task-composer-row {
   font-size: var(--type-action); font-weight: 700;
   line-height: 1.3; min-height: var(--action-size); border-radius: var(--control-radius);
@@ -2598,7 +2535,6 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 @media (max-width: 375px) {
   .measure { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; }
   .step-qty { grid-template-columns: 39px minmax(0,1fr) 39px; }
-  #shoppingUrgentBtn { padding-inline: 10px; }
   #addShoppingMore { padding-inline: 5px; }
   #addShoppingBtn { gap: 3px; padding-inline: 4px; }
   .bottom-nav.five-tabs .nav-button { padding-inline: 0; }
@@ -2606,3 +2542,17 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 
 .dock-form > button { flex: none; }
 .dock-form .buy-fields { grid-auto-rows: max-content; }
+
+
+/* Shared priority control for new and existing entries. */
+.urgent-line {
+  width: 100%; min-height: 56px; padding: 10px 12px; gap: 10px;
+  border: 1px solid var(--line); border-radius: var(--control-radius);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.urgent-line:has(input:checked) { background: var(--yellow-soft); border-color: var(--yellow); }
+.urgent-line .switch-input:checked + .switch { background: var(--yellow); }
+.urgent-line .switch-input:focus-visible + .switch { outline: 2px solid var(--lavender); outline-offset: 3px; }
+.urgent-line .switch-input { padding: 0; min-height: 0; }
+.app-scroll { overflow-x: hidden; overscroll-behavior-x: contain; }

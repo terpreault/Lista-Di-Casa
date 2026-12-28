@@ -616,7 +616,6 @@
   let toastTimer = null;
 
   document.title = "CASAMI";
-  let newShoppingUrgent = false;
   let shoppingWriteInFlight = false;
   let newShoppingCategory = "other";
   let shoppingActionItemId = null;
@@ -1799,6 +1798,52 @@
     });
   }
 
+  function bindPageSwipes() {
+    const area = $("appScroll");
+    const pages = qsa(".nav-button").map(button => button.dataset.page);
+    const blocked = () => document.querySelector(".sheet-backdrop:not(.hidden), #photoViewer:not(.hidden), dialog[open], .category-drag-active")
+      || (window.visualViewport?.scale || 1) > 1;
+    let start = null;
+    const cancel = () => { start = null; };
+    area.addEventListener("touchstart", event => {
+      cancel();
+      if (event.touches.length !== 1 || blocked() ||
+          event.target.closest("input, textarea, select, [contenteditable], [data-category-drag], .switch, .toggle-line")) return;
+      const point = event.touches[0];
+      // Leave the screen edges to system navigation.
+      if (point.clientX < 22 || point.clientX > window.innerWidth - 22) return;
+      start = { x: point.clientX, y: point.clientY, id: point.identifier, page: currentPage, scroll: area.scrollTop };
+    }, {passive:true});
+    area.addEventListener("touchmove", event => {
+      if (!start) return;
+      if (event.touches.length !== 1) return cancel();
+      const point = event.touches[0];
+      const dy = Math.abs(point.clientY - start.y);
+      if (dy > 10 && dy >= Math.abs(point.clientX - start.x)) cancel();
+    }, {passive:true});
+    area.addEventListener("touchcancel", cancel, {passive:true});
+    area.addEventListener("touchend", event => {
+      const from = start;
+      cancel();
+      const point = event.changedTouches[0];
+      if (!from || !point || point.identifier !== from.id || event.touches.length ||
+          from.page !== currentPage || Math.abs(area.scrollTop - from.scroll) > 4 || blocked()) return;
+      const dx = point.clientX - from.x;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < 1.7 * Math.abs(point.clientY - from.y)) return;
+      const index = pages.indexOf(from.page);
+      const next = pages[index + (dx < 0 ? 1 : -1)];
+      if (index < 0 || !next) return;
+      if (event.cancelable) event.preventDefault();
+      showPage(next);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        $(next + "Page").animate?.([
+          { transform: "translateX(" + (dx < 0 ? 32 : -32) + "px)", opacity: .7 },
+          { transform: "translateX(0)", opacity: 1 }
+        ], {duration:180, easing:"ease-out"});
+      }
+    }, {passive:false});
+  }
+
   function showPage(page, rerender = true) {
     const nextPage = page || "home";
     const pageChanged = currentPage !== nextPage;
@@ -2193,10 +2238,7 @@
   }
 
   function setNewShoppingUrgent(value) {
-    newShoppingUrgent = !!value;
-    const button = $("shoppingUrgentBtn");
-    button.classList.toggle("active", newShoppingUrgent);
-    button.setAttribute("aria-pressed", newShoppingUrgent ? "true" : "false");
+    $("shoppingUrgent").checked = !!value;
   }
 
   function renderShoppingSuggestions(forceOpen = true) {
@@ -2477,7 +2519,7 @@
     if (quantity === false) return;
     const selectedCategory = $("shoppingCategory").value;
     const category = categoryMeta(selectedCategory === "__add_category__" ? newShoppingCategory : selectedCategory || newShoppingCategory).key;
-    const urgent = newShoppingUrgent;
+    const urgent = !!$("shoppingUrgent").checked;
     if (!name || !household || !user) return;
 
     await withShoppingWrite(name, "toast.addShoppingError", $("addShoppingBtn"), async () => {
@@ -2498,7 +2540,7 @@
       if ($("shoppingName").value.trim() === name &&
           readMeasure("shoppingQty", true) === quantity &&
           $("shoppingCategory").value === selectedCategory &&
-          newShoppingUrgent === urgent) {
+          !!$("shoppingUrgent").checked === urgent) {
         $("shoppingName").value = "";
         ensureQuantityValue($("shoppingQty"), "");
         newShoppingCategory = fallbackCategoryKey();
@@ -3363,7 +3405,6 @@
       renderShopping();
     }));
 
-    $("shoppingUrgentBtn").addEventListener("click", () => setNewShoppingUrgent(!newShoppingUrgent));
     $("shoppingCategoryTrigger").addEventListener("click", () => openCategoryPicker("new"));
     $("shoppingCategoryFilterTrigger").addEventListener("click", () => openCategoryPicker("filter"));
     $("shoppingEditCategoryTrigger").addEventListener("click", () => openCategoryPicker("edit"));
@@ -3582,6 +3623,7 @@
     $("closePhotoViewer").addEventListener("click", closePhotoViewer);
     bindPhotoViewerSwipe();
     bindSwipeSheets();
+    bindPageSwipes();
     $("profileLogoutBtn").addEventListener("click", logout);
     $("closeShareSheet").addEventListener("click", closeSheets);
     $("shareSheet").addEventListener("click", event => { if (event.target === $("shareSheet")) closeSheets(); });

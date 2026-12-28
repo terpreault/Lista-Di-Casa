@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.0.5" />
+  <link rel="stylesheet" href="style.css?v=9.0.6" />
 </head>
 <body>
 
@@ -210,6 +210,13 @@
       </div>
 
       <div id="shoppingPage" class="page">
+        <button id="openShoppingHistory" class="history-library-trigger" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
+          <span data-i18n="history.title">Articles mémorisés</span>
+          <span id="shoppingHistoryCount" class="category-count">0</span>
+          <span class="category-select-chevron" aria-hidden="true">›</span>
+        </button>
+
         <div class="shopping-add-area">
           <div class="composer shopping-composer">
             <input id="shoppingName" type="text" data-i18n-placeholder="shopping.addPlaceholder" placeholder="Ajouter un article…" maxlength="100" autocomplete="off" />
@@ -366,7 +373,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.0.5</p>
+        <p class="app-version">CASAMI · v9.0.6</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -536,11 +543,40 @@
     </section>
   </div>
 
+  <div id="shoppingHistorySheet" class="sheet-backdrop hidden">
+    <section class="sheet history-library-sheet" role="dialog" aria-modal="true" aria-labelledby="shoppingHistoryTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><h3 id="shoppingHistoryTitle" data-i18n="history.title">Articles mémorisés</h3><button id="closeShoppingHistory" class="icon-button" type="button" data-i18n-aria="history.close" aria-label="Fermer">×</button></div>
+      <p class="history-library-help" data-i18n="history.help">Ces modifications concernent les prochaines courses, pas la liste actuelle.</p>
+      <input id="shoppingHistorySearch" class="history-library-search" type="search" data-i18n-placeholder="history.search" data-i18n-aria="history.search" placeholder="Rechercher un article…" autocomplete="off" />
+      <div id="shoppingHistoryList" class="history-library-list"></div>
+    </section>
+  </div>
+
+  <div id="historyEditSheet" class="sheet-backdrop hidden">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="historyEditTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><h3 id="historyEditTitle" data-i18n="history.edit">Modifier le produit</h3><button id="closeHistoryEdit" class="icon-button" type="button" data-i18n-aria="history.close" aria-label="Fermer">×</button></div>
+      <form id="historyEditForm" class="form-stack">
+        <input id="historyEditId" type="hidden" />
+        <label><span data-i18n="shopping.item">Article</span><input id="historyEditName" type="text" maxlength="100" required /></label>
+        <label><span data-i18n="shopping.quantity">Quantité</span><select id="historyEditQty" class="quantity-select"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label>
+        <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span><select id="historyEditCategory" class="native-category-select" tabindex="-1" aria-hidden="true"></select><button id="historyEditCategoryTrigger" class="category-select-trigger form-category-trigger" type="button"><span id="historyEditCategoryLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button></div>
+        <label class="toggle-line">
+          <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="shopping.urgentHelp">Mettre cet article en priorité</small></div>
+          <input id="historyEditUrgent" type="checkbox" class="switch-input" />
+          <span class="switch"></span>
+        </label>
+        <button id="historyEditSave" class="primary" type="submit" data-i18n="common.saveChanges">Enregistrer les modifications</button>
+      </form>
+    </section>
+  </div>
+
   <div id="categoryPickerSheet" class="sheet-backdrop hidden">
     <section class="sheet category-picker-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head"><div><p class="eyebrow" data-i18n="shopping.categories">Catégories</p><h3 id="categoryPickerTitle" data-i18n="shopping.category">Catégorie</h3></div><button id="closeCategoryPicker" class="icon-button" type="button">×</button></div>
-      <p class="category-picker-hint" data-i18n="category.dragHelp">Touchez ⋮ pour les options. Maintenez puis glissez pour changer l’ordre.</p>
+      <p id="categoryPickerHint" class="category-picker-hint" data-i18n="category.dragHelp">Touchez ⋮ pour les options. Maintenez puis glissez pour changer l’ordre.</p>
       <div id="categoryPickerList" class="category-picker-list"></div>
       <button id="categoryPickerAdd" class="secondary category-picker-add" type="button">＋ <span data-i18n="shopping.addCategory">Ajouter une catégorie</span></button>
     </section>
@@ -606,6 +642,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.0.5"></script>
+  <script src="app.js?v=9.0.6"></script>
 </body>
 </html>

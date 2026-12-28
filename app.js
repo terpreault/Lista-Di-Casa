@@ -109,6 +109,19 @@
       "shopping.savedLater": "Pour plus tard",
       "shopping.historyHint": "Déjà utilisé",
       "shopping.noneHistory": "Aucun article mémorisé pour le moment.",
+      "history.title": "Articles mémorisés",
+      "history.search": "Rechercher un article…",
+      "history.noResults": "Aucun article trouvé.",
+      "history.edit": "Modifier le produit",
+      "history.use": "Utiliser {name}",
+      "history.editName": "Modifier {name}",
+      "history.deleteName": "Supprimer {name}",
+      "history.deleteConfirm": "Supprimer « {name} » des articles mémorisés ? Les courses en cours ne seront pas modifiées.",
+      "history.duplicate": "« {name} » est déjà mémorisé.",
+      "history.updated": "{name} mis à jour.",
+      "history.deleted": "{name} retiré des articles mémorisés.",
+      "history.help": "Ces modifications concernent les prochaines courses, pas la liste actuelle.",
+      "history.close": "Fermer",
       "shopping.category": "Catégorie",
       "shopping.categories": "Catégories",
       "shopping.filterCategory": "Filtrer par catégorie",
@@ -345,6 +358,19 @@
       "shopping.savedLater": "For later",
       "shopping.historyHint": "Used before",
       "shopping.noneHistory": "No remembered items yet.",
+      "history.title": "Remembered items",
+      "history.search": "Search items…",
+      "history.noResults": "No matching items.",
+      "history.edit": "Edit remembered item",
+      "history.use": "Use {name}",
+      "history.editName": "Edit {name}",
+      "history.deleteName": "Delete {name}",
+      "history.deleteConfirm": "Remove “{name}” from remembered items? Your current shopping list will not change.",
+      "history.duplicate": "“{name}” is already remembered.",
+      "history.updated": "{name} updated.",
+      "history.deleted": "{name} removed from remembered items.",
+      "history.help": "Edit suggestions for future shopping without changing the current list.",
+      "history.close": "Close",
       "shopping.category": "Category",
       "shopping.categories": "Categories",
       "shopping.filterCategory": "Filter by category",
@@ -531,6 +557,7 @@
   let members = [];
   let shopping = [];
   let shoppingHistory = [];
+  let historyWriteInFlight = false;
   let shoppingCategories = [];
   let tasks = [];
   let homePurchases = [];
@@ -691,6 +718,13 @@
     if ($("shoppingCategoryTriggerLabel")) $("shoppingCategoryTriggerLabel").textContent = categoryDisplay(newShoppingCategory || fallbackCategoryKey());
     if ($("shoppingCategoryFilterTriggerLabel")) $("shoppingCategoryFilterTriggerLabel").textContent = shoppingCategoryFilter === "all" ? t("shopping.allCategories") : categoryDisplay(shoppingCategoryFilter);
     if ($("shoppingEditCategoryTriggerLabel") && editSelect) $("shoppingEditCategoryTriggerLabel").textContent = categoryDisplay(editSelect.value || fallbackCategoryKey());
+    const historySelect = $("historyEditCategory");
+    if (historySelect) {
+      const wanted = historySelect.dataset.lastValue || historySelect.value || fallbackCategoryKey();
+      fillCategorySelect(historySelect, { selected: wanted, allowAdd: false });
+      historySelect.dataset.lastValue = historySelect.value;
+      $("historyEditCategoryLabel").textContent = categoryDisplay(historySelect.value || fallbackCategoryKey());
+    }
     if (!$("categoryPickerSheet")?.classList.contains("hidden")) renderCategoryPicker();
   }
 
@@ -1012,6 +1046,24 @@
     showPage("home");
   }
 
+  async function fetchShoppingHistory(householdId) {
+    // The full library is available, not only the 100 most recent products.
+    const all = [];
+    const size = 200;
+    for (let offset = 0; ; offset += size) {
+      const { data, error } = await supabase.from("shopping_history")
+        .select("*")
+        .eq("household_id", householdId)
+        .order("id", { ascending: true })
+        .range(offset, offset + size - 1);
+      if (error) return { error };
+      const rows = data || [];
+      all.push(...rows);
+      if (rows.length < size) break;
+    }
+    return { data: all, error: null };
+  }
+
   async function loadAll() {
     if (!supabase || !household) return;
 
@@ -1035,12 +1087,7 @@
         .select("*")
         .eq("household_id", household.id)
         .order("created_at", { ascending: false }),
-      supabase
-        .from("shopping_history")
-        .select("*")
-        .eq("household_id", household.id)
-        .order("last_used_at", { ascending: false })
-        .limit(100),
+      fetchShoppingHistory(household.id),
       supabase
         .from("shopping_categories")
         .select("*")
@@ -1295,6 +1342,7 @@
     renderAssignees();
     renderProfileStyle();
     renderShoppingSuggestions(false);
+    updateShoppingHistoryUI();
     updateShoppingActionLabels();
     updateHomePurchaseActionLabels();
   }
@@ -1595,15 +1643,20 @@
       ? shoppingCategoryFilter
       : categoryPickerTarget === "edit"
         ? ($("shoppingEditCategory")?.value || fallbackCategoryKey())
-        : newShoppingCategory;
+        : categoryPickerTarget === "history"
+          ? ($("historyEditCategory")?.value || fallbackCategoryKey())
+          : newShoppingCategory;
+    const historyOnly = categoryPickerTarget === "history";
+    $("categoryPickerAdd").classList.toggle("hidden", historyOnly);
+    $("categoryPickerHint").classList.toggle("hidden", historyOnly);
     const rows = [];
     if (categoryPickerTarget === "filter") {
       rows.push(`<div class="category-picker-row category-picker-all ${selected === "all" ? "selected" : ""}"><button class="category-picker-choice" type="button" data-category-choice="all"><span class="category-picker-icon">✦</span><strong>${esc(t("shopping.allCategories"))}</strong><span class="category-picker-check">${selected === "all" ? "✓" : ""}</span></button></div>`);
     }
     rows.push(...allShoppingCategories().map(category => `
-      <div class="category-picker-row ${selected === category.key ? "selected" : ""}" data-category-key="${esc(category.key)}">
+      <div class="category-picker-row ${historyOnly ? "category-picker-all" : ""} ${selected === category.key ? "selected" : ""}" data-category-key="${esc(category.key)}">
         <button class="category-picker-choice" type="button" data-category-choice="${esc(category.key)}"><span class="category-picker-icon">${esc(category.emoji || "📦")}</span><strong>${esc(categoryLabel(category.key))}</strong><span class="category-picker-check">${selected === category.key ? "✓" : ""}</span></button>
-        <button class="category-picker-drag" type="button" data-category-picker-drag="${esc(category.key)}" aria-label="${esc(t("category.dragHelp"))}" title="${esc(t("category.dragHelp"))}">⋮</button>
+        ${historyOnly ? "" : `<button class="category-picker-drag" type="button" data-category-picker-drag="${esc(category.key)}" aria-label="${esc(t("category.dragHelp"))}" title="${esc(t("category.dragHelp"))}">⋮</button>`}
       </div>
     `));
     host.innerHTML = rows.join("");
@@ -1629,6 +1682,10 @@
       const chosen = categoryMeta(key).key;
       $("shoppingEditCategory").value = chosen;
       $("shoppingEditCategory").dataset.lastValue = chosen;
+    } else if (categoryPickerTarget === "history") {
+      const chosen = categoryMeta(key).key;
+      $("historyEditCategory").value = chosen;
+      $("historyEditCategory").dataset.lastValue = chosen;
     } else {
       newShoppingCategory = categoryMeta(key).key;
       $("shoppingCategory").value = newShoppingCategory;
@@ -1893,6 +1950,8 @@
     $("taskSheet").classList.add("hidden");
     $("shoppingActionsSheet").classList.add("hidden");
     $("shoppingEditSheet").classList.add("hidden");
+    $("shoppingHistorySheet").classList.add("hidden");
+    $("historyEditSheet").classList.add("hidden");
     $("categoryActionsSheet").classList.add("hidden");
     $("categoryEditSheet").classList.add("hidden");
     $("categoryPickerSheet").classList.add("hidden");
@@ -1966,6 +2025,158 @@
     setNewShoppingUrgent(!!historyItem.last_urgent);
     $("shoppingSuggestions").classList.add("hidden");
     $("shoppingQty").focus();
+  }
+
+  function renderShoppingHistoryManager() {
+    const host = $("shoppingHistoryList");
+    const query = normaliseItemName($("shoppingHistorySearch").value);
+    const matches = shoppingHistory.filter(item => !query ||
+      normaliseItemName(item.display_name).includes(query))
+      .sort((a, b) => a.display_name.localeCompare(b.display_name,
+        currentLang === "uk" ? "en-GB" : "fr-FR", { sensitivity: "base", numeric: true }) ||
+        String(a.id).localeCompare(String(b.id)));
+    if (!matches.length) {
+      host.innerHTML = `<div class="empty-state">${esc(t(shoppingHistory.length ? "history.noResults" : "shopping.noneHistory"))}</div>`;
+      return;
+    }
+    host.innerHTML = matches.map(item => {
+      const name = item.display_name;
+      const label = key => esc(t(key).replace("{name}", () => name));
+      return `<div class="history-library-row">
+        <button type="button" class="history-library-use" data-history-use="${esc(item.id)}" aria-label="${label("history.use")}">
+          <strong>${esc(name)}</strong>
+          <span class="history-library-meta">
+            <span class="badge category">${esc(categoryDisplay(item.last_category || fallbackCategoryKey()))}</span>
+            ${item.last_quantity ? `<span class="badge quantity">${esc(item.last_quantity)}</span>` : ""}
+            ${item.last_urgent ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}
+          </span>
+        </button>
+        <button class="history-library-action" type="button" data-history-edit="${esc(item.id)}" aria-label="${label("history.editName")}" title="${label("history.editName")}">✎</button>
+        <button class="history-library-action history-library-delete" type="button" data-history-delete="${esc(item.id)}" aria-label="${label("history.deleteName")}" title="${label("history.deleteName")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/><path d="M10 11v5M14 11v5"/></svg></button>
+      </div>`;
+    }).join("");
+  }
+
+  function updateShoppingHistoryUI() {
+    $("shoppingHistoryCount").textContent = shoppingHistory.length;
+    if (!$("shoppingHistorySheet").classList.contains("hidden")) renderShoppingHistoryManager();
+  }
+
+  function openShoppingHistoryManager() {
+    if (!household) return;
+    $("shoppingName").blur();
+    $("shoppingSuggestions").classList.add("hidden");
+    $("shoppingHistorySearch").value = "";
+    $("shoppingHistorySheet").classList.remove("hidden");
+    renderShoppingHistoryManager();
+    $("shoppingHistoryList").scrollTop = 0;
+  }
+
+  function closeShoppingHistoryManager() {
+    $("shoppingHistorySearch").blur();
+    $("shoppingHistorySheet").classList.add("hidden");
+  }
+
+  function openHistoryEditor(id) {
+    const item = shoppingHistory.find(row => row.id === id);
+    if (!item || historyWriteInFlight) return;
+    $("shoppingHistorySearch").blur();
+    $("shoppingHistorySheet").classList.add("hidden");
+    $("historyEditForm").reset();
+    $("historyEditId").value = item.id;
+    $("historyEditName").value = item.display_name;
+    ensureQuantityValue($("historyEditQty"), item.last_quantity || "");
+    $("historyEditCategory").dataset.lastValue = item.last_category || fallbackCategoryKey();
+    $("historyEditUrgent").checked = !!item.last_urgent;
+    renderCategoryControls();
+    $("historyEditSheet").classList.remove("hidden");
+  }
+
+  function closeHistoryEditor() {
+    $("historyEditName").blur();
+    $("historyEditSheet").classList.add("hidden");
+    $("shoppingHistorySheet").classList.remove("hidden");
+    renderShoppingHistoryManager();
+  }
+
+  async function saveHistoryEdit(event) {
+    event.preventDefault();
+    if (historyWriteInFlight || !household) return;
+    const id = $("historyEditId").value;
+    const name = $("historyEditName").value.trim();
+    const item = shoppingHistory.find(row => row.id === id);
+    if (!item || !name) return;
+    const normalized = normaliseItemName(name);
+    if (!normalized) return;
+    if (shoppingHistory.some(row => row.id !== id && (
+      row.normalized_name === normalized || normaliseItemName(row.display_name) === normalized
+    ))) {
+      showActionFeedback("history.duplicate", name, "warning");
+      return;
+    }
+    const homeId = household.id;
+    const payload = {
+      display_name: name,
+      normalized_name: normalized,
+      last_quantity: $("historyEditQty").value.trim() || null,
+      last_category: categoryMeta($("historyEditCategory").value || fallbackCategoryKey()).key,
+      last_urgent: $("historyEditUrgent").checked
+    };
+    historyWriteInFlight = true;
+    const button = event.submitter || $("historyEditSave");
+    button.disabled = true;
+    try {
+      const { data, error } = await supabase.from("shopping_history").update(payload)
+        .eq("household_id", homeId).eq("id", id).select().single();
+      if (error || !data) {
+        if (error?.code === "23505") showActionFeedback("history.duplicate", name, "warning");
+        else showToast(t("toast.updateError"), "warning");
+        return;
+      }
+      if (household?.id !== homeId) return;
+      // Preserve id, last-used date and use count; never touch live shopping rows.
+      shoppingHistory = shoppingHistory.map(row => row.id === id ? data : row);
+      if (!$("historyEditSheet").classList.contains("hidden")) closeHistoryEditor();
+      updateShoppingHistoryUI();
+      renderShoppingSuggestions(false);
+      showActionFeedback("history.updated", name);
+      await loadAll();
+    } catch (error) {
+      console.error("remembered item update", error);
+      showToast(t("toast.updateError"), "warning");
+    } finally {
+      historyWriteInFlight = false;
+      button.disabled = false;
+    }
+  }
+
+  async function deleteHistoryItem(id, button) {
+    if (historyWriteInFlight || !household) return;
+    const item = shoppingHistory.find(row => row.id === id);
+    if (!item || !window.confirm(t("history.deleteConfirm").replace("{name}", () => item.display_name))) return;
+    const homeId = household.id;
+    historyWriteInFlight = true;
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await supabase.from("shopping_history").delete()
+        .eq("household_id", homeId).eq("id", id).select("id").single();
+      if (error || !data) {
+        showToast(t("toast.deleteError"), "warning");
+        return;
+      }
+      if (household?.id !== homeId) return;
+      shoppingHistory = shoppingHistory.filter(row => row.id !== id);
+      updateShoppingHistoryUI();
+      renderShoppingSuggestions(false);
+      showActionFeedback("history.deleted", item.display_name, "deletion");
+      await loadAll();
+    } catch (error) {
+      console.error("remembered item deletion", error);
+      showToast(t("toast.deleteError"), "warning");
+    } finally {
+      historyWriteInFlight = false;
+      if (button) button.disabled = false;
+    }
   }
 
   async function rememberShoppingItem(name, quantity, urgent, category) {
@@ -2596,6 +2807,8 @@
       if (backdrop.id === "categoryPickerSheet") closeCategoryPicker();
       else if (backdrop.id === "categoryActionsSheet") finishCategoryManagement();
       else if (backdrop.id === "categoryEditSheet") closeCategoryEditor();
+      else if (backdrop.id === "historyEditSheet") closeHistoryEditor();
+      else if (backdrop.id === "shoppingHistorySheet") closeShoppingHistoryManager();
       else backdrop.classList.add("hidden");
       sheet.classList.remove("sheet-dismissing", "sheet-dragging");
       sheet.style.transform = "";
@@ -2869,6 +3082,29 @@
     $("shoppingName").addEventListener("input", () => renderShoppingSuggestions(true));
     $("clearBoughtBtn").addEventListener("click", clearBought);
 
+    $("openShoppingHistory").addEventListener("click", openShoppingHistoryManager);
+    $("closeShoppingHistory").addEventListener("click", closeShoppingHistoryManager);
+    $("shoppingHistorySheet").addEventListener("click", event => {
+      if (event.target === $("shoppingHistorySheet")) closeShoppingHistoryManager();
+    });
+    $("shoppingHistorySearch").addEventListener("input", renderShoppingHistoryManager);
+    $("shoppingHistoryList").addEventListener("click", event => {
+      const use = event.target.closest("[data-history-use]");
+      const edit = event.target.closest("[data-history-edit]");
+      const remove = event.target.closest("[data-history-delete]");
+      if (use) {
+        closeShoppingHistoryManager();
+        chooseShoppingHistory(use.dataset.historyUse);
+      } else if (edit) openHistoryEditor(edit.dataset.historyEdit);
+      else if (remove) deleteHistoryItem(remove.dataset.historyDelete, remove);
+    });
+    $("historyEditForm").addEventListener("submit", saveHistoryEdit);
+    $("closeHistoryEdit").addEventListener("click", closeHistoryEditor);
+    $("historyEditSheet").addEventListener("click", event => {
+      if (event.target === $("historyEditSheet")) closeHistoryEditor();
+    });
+    $("historyEditCategoryTrigger").addEventListener("click", () => openCategoryPicker("history"));
+
     $("shoppingSuggestions").addEventListener("mousedown", event => event.preventDefault());
     $("shoppingSuggestions").addEventListener("click", event => {
       const suggestion = event.target.closest("[data-history-id]");
@@ -2917,6 +3153,7 @@
       if (choice) selectCategoryFromPicker(choice.dataset.categoryChoice);
     });
     $("categoryPickerAdd").addEventListener("click", () => {
+      if (categoryPickerTarget === "history") return;
       const target = categoryPickerTarget || "new";
       $("categoryPickerSheet").classList.add("hidden");
       openCategoryEditor(null, target);

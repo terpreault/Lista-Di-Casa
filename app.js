@@ -90,26 +90,26 @@
       "home.noUrgent": "Rien d’urgent pour le moment.",
       "home.noRecent": "Aucun ajout pour le moment.",
       "home.today": "Aujourd’hui",
-      "buy.title": "A",
-      "buy.name": "j",
-      "buy.close": "o",
-      "buy.unit": "u",
-      "buy.custom": "t",
-      "buy.more": "e",
-      "buy.minus": "r",
-      "buy.plus": " ",
-      "buy.invalid": "u",
-      "buy.long": "n",
-      "unit.piece": " ",
-      "unit.pack": "a",
-      "unit.bottle": "r",
-      "unit.box": "t",
-      "unit.bag": "i",
-      "unit.kg": "c",
-      "unit.g": "l",
-      "unit.L": "e",
-      "unit.ml": "|",
-      "unit.custom": "N",
+      "buy.title": "Ajouter un article",
+      "buy.name": "Nom de l’article",
+      "buy.close": "Fermer",
+      "buy.unit": "Unité",
+      "buy.custom": "Unité personnalisée",
+      "buy.more": "Ajouter et continuer",
+      "buy.minus": "Diminuer la quantité",
+      "buy.plus": "Augmenter la quantité",
+      "buy.invalid": "Indique une quantité positive.",
+      "buy.long": "Limite la quantité et son unité à 20 caractères.",
+      "unit.piece": "Pièce",
+      "unit.pack": "Pack",
+      "unit.bottle": "Bouteille",
+      "unit.box": "Boîte",
+      "unit.bag": "Sachet",
+      "unit.kg": "kg",
+      "unit.g": "g",
+      "unit.L": "L",
+      "unit.ml": "ml",
+      "unit.custom": "Autre…",
       "shopping.addPlaceholder": "Ajouter un article…",
       "shopping.qtyShort": "Qté",
       "shopping.toBuy": "À acheter",
@@ -362,26 +362,26 @@
       "home.noUrgent": "Nothing urgent at the moment.",
       "home.noRecent": "Nothing added yet.",
       "home.today": "Today",
-      "buy.title": "A",
-      "buy.name": "d",
-      "buy.close": "d",
-      "buy.unit": " ",
-      "buy.custom": "a",
-      "buy.more": "n",
-      "buy.minus": " ",
-      "buy.plus": "i",
-      "buy.invalid": "t",
-      "buy.long": "e",
-      "unit.piece": "m",
-      "unit.pack": "|",
-      "unit.bottle": "I",
-      "unit.box": "t",
-      "unit.bag": "e",
-      "unit.kg": "m",
-      "unit.g": " ",
-      "unit.L": "n",
-      "unit.ml": "a",
-      "unit.custom": "m",
+      "buy.title": "Add an item",
+      "buy.name": "Item name",
+      "buy.close": "Close",
+      "buy.unit": "Unit",
+      "buy.custom": "Custom unit",
+      "buy.more": "Add and continue",
+      "buy.minus": "Decrease quantity",
+      "buy.plus": "Increase quantity",
+      "buy.invalid": "Enter a positive quantity.",
+      "buy.long": "Use up to 20 characters for quantity and unit.",
+      "unit.piece": "Piece",
+      "unit.pack": "Pack",
+      "unit.bottle": "Bottle",
+      "unit.box": "Box",
+      "unit.bag": "Bag",
+      "unit.kg": "kg",
+      "unit.g": "g",
+      "unit.L": "L",
+      "unit.ml": "ml",
+      "unit.custom": "Other…",
       "shopping.addPlaceholder": "Add an item…",
       "shopping.qtyShort": "Qty",
       "shopping.toBuy": "To buy",
@@ -725,6 +725,7 @@
 
   function closeShoppingComposer() {
     $("shoppingComposerSheet").classList.add("hidden");
+    $("openShoppingComposer").setAttribute?.("aria-expanded", "false");
     $("shoppingSuggestions").classList.add("hidden");
     $("shoppingName").blur?.();
     if (document.activeElement && $("shoppingComposerSheet").contains?.(document.activeElement)) document.activeElement.blur();
@@ -735,7 +736,7 @@
     if (viewport && !sheet.classList.contains("hidden")) {
       sheet.style.top = viewport.offsetTop + "px";
       sheet.style.height = viewport.height + "px";
-      sheet.classList.toggle("keyboard-up", viewport.height < window.innerHeight * .82);
+      sheet.classList.toggle("keyboard-up", viewport.height < window.innerHeight * .82 || viewport.height < 550);
     }
   }
   function bindShoppingComposer() {
@@ -762,11 +763,47 @@
     const panel = $("shoppingComposerSheet");
     window.visualViewport?.addEventListener("resize",fitComposer);
     window.visualViewport?.addEventListener("scroll",fitComposer);
-    $("openShoppingComposer").addEventListener("click", () => {
+    const trigger = $("openShoppingComposer");
+    function revealComposer() {
+      if (!panel.classList.contains("hidden")) return;
       panel.classList.remove("hidden");
+      trigger.setAttribute("aria-expanded", "true");
       fitComposer();
       panel.querySelector(".buy-fields").scrollTop = 0;
+      // Focus while the user's activation is still live, before any animation or await.
       $("shoppingName").focus({preventScroll:true});
+    }
+    let drag = null, suppressClick = false;
+    function stopDrag() {
+      trigger.classList.remove("lifting");
+      trigger.style.transform = "";
+      drag = null;
+    }
+    trigger.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      suppressClick = false;
+      drag = {id:e.pointerId,x:e.clientX,y:e.clientY};
+      trigger.setPointerCapture?.(e.pointerId);
+    });
+    trigger.addEventListener("pointermove", e => {
+      if (drag?.id !== e.pointerId) return;
+      const rise = drag.y - e.clientY;
+      if (rise > 5) trigger.classList.add("lifting");
+      trigger.style.transform = "translateY(-" + Math.min(42,Math.max(0,rise)*.5) + "px)";
+    });
+    trigger.addEventListener("pointerup", e => {
+      if (drag?.id !== e.pointerId) return;
+      const rise = drag.y - e.clientY, dx = Math.abs(e.clientX - drag.x);
+      stopDrag();
+      suppressClick = Math.max(dx, Math.abs(rise)) > 12;
+      if (rise >= 24 && rise > dx) revealComposer();
+    });
+    for (const type of ["pointercancel","lostpointercapture"]) {
+      trigger.addEventListener(type, e => { if (drag?.id === e.pointerId) stopDrag(); });
+    }
+    trigger.addEventListener("click", e => {
+      if (!suppressClick || !e.detail) revealComposer();
+      suppressClick = false;
     });
     $("closeShoppingComposer").addEventListener("click",closeShoppingComposer);
     panel.addEventListener("click",e => { if (e.target === panel) closeShoppingComposer(); });
@@ -995,6 +1032,7 @@
     let lastTouchEnd = 0;
     document.addEventListener("touchend", event => {
       const now = Date.now();
+      if (event.target.closest?.("#shoppingComposerSheet, #shoppingDock, .measure")) return;
       if (now - lastTouchEnd <= 300) event.preventDefault();
       lastTouchEnd = now;
     }, { passive: false });
@@ -1743,6 +1781,7 @@
     const nextPage = page || "home";
     const pageChanged = currentPage !== nextPage;
     currentPage = nextPage;
+    $("shoppingDock").classList.toggle("hidden", nextPage !== "shopping");
     const labels = {
       home: "CASAMI",
       shopping: t("nav.shopping"),

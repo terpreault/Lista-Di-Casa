@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.1.0" />
+  <link rel="stylesheet" href="style.css?v=9.1.1" />
 </head>
 <body>
 
@@ -219,7 +219,6 @@
       </div>
 
       <div id="shoppingPage" class="page">
-        <button id="openShoppingComposer" class="buy-primary" type="button" aria-haspopup="dialog"><span aria-hidden="true">＋</span><span data-i18n="buy.title">Ajouter un article</span></button>
         <div class="filter-row two-cols semantic-filters" id="shoppingFilters">
           <button class="chip status-active active" aria-pressed="true" data-shopping-filter="todo"><span data-i18n="shopping.toBuy">À acheter</span> <span id="shoppingTodoCount">0</span></button>
           <button class="chip status-done" aria-pressed="false" data-shopping-filter="done"><span data-i18n="shopping.bought">Achetés</span> <span id="shoppingDoneCount">0</span></button>
@@ -360,11 +359,14 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.1.0</p>
+        <p class="app-version">CASAMI · v9.1.1</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
       </div><!-- /app-scroll -->
+      <div id="shoppingDock" class="hidden">
+        <button id="openShoppingComposer" class="buy-primary" type="button" aria-haspopup="dialog" aria-controls="shoppingComposerSheet" aria-expanded="false"><span aria-hidden="true">＋</span><span data-i18n="buy.title">Ajouter un article</span></button>
+      </div>
       <nav class="bottom-nav five-tabs">
         <button class="nav-button active" data-page="home">
           <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 11.2 12 3l9 8.2"/><path d="M5.5 9.5V21h13V9.5"/></svg></span><small data-i18n="nav.home">Accueil</small>
@@ -511,15 +513,17 @@
             </div>
           </div>
           <div class="measure-field"><label for="shoppingQtyUnit" data-i18n="buy.unit">Unité</label>
-            <select id="shoppingQtyUnit"><option value="piece" data-i18n="unit.piece"></option><option value="pack" data-i18n="unit.pack"></option><option value="bottle" data-i18n="unit.bottle"></option><option value="box" data-i18n="unit.box"></option><option value="bag" data-i18n="unit.bag"></option><option value="kg" data-i18n="unit.kg"></option><option value="g" data-i18n="unit.g"></option><option value="L" data-i18n="unit.L"></option><option value="ml" data-i18n="unit.ml"></option><option value="custom" data-i18n="unit.custom"></option></select>
+            <select id="shoppingQtyUnit"><option value="piece" data-i18n="unit.piece">Pièce</option><option value="pack" data-i18n="unit.pack">Pack</option><option value="bottle" data-i18n="unit.bottle">Bouteille</option><option value="box" data-i18n="unit.box">Boîte</option><option value="bag" data-i18n="unit.bag">Sachet</option><option value="kg" data-i18n="unit.kg">kg</option><option value="g" data-i18n="unit.g">g</option><option value="L" data-i18n="unit.L">L</option><option value="ml" data-i18n="unit.ml">ml</option><option value="custom" data-i18n="unit.custom">Autre…</option></select>
           </div>
           <input id="shoppingQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
         </div>
-          <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span>
-              <select id="shoppingCategory" class="native-category-select" aria-label="Catégorie"></select>
+          <div class="buy-category-row">
+            <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span>
+              <select id="shoppingCategory" tabindex="-1" class="native-category-select" aria-label="Catégorie"></select>
               <button id="shoppingCategoryTrigger" class="category-select-trigger" type="button"><span id="shoppingCategoryTriggerLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button>
           </div>
-          <button id="shoppingUrgentBtn" class="shopping-urgent-button" type="button" aria-pressed="false" data-i18n-title="common.urgent" title="Urgent"><b>!</b><span data-i18n="common.urgent">Urgent</span></button>
+            <button id="shoppingUrgentBtn" class="shopping-urgent-button" type="button" aria-pressed="false" data-i18n-title="common.urgent" title="Urgent"><b>!</b><span data-i18n="common.urgent">Urgent</span></button>
+          </div>
         </div>
         <div class="buy-buttons">
           <button type="submit" id="addShoppingBtn" class="buy-primary"><span aria-hidden="true">＋</span><span data-i18n="common.add">Ajouter</span></button>
@@ -560,7 +564,7 @@
             </div>
           </div>
           <div class="measure-field"><label for="shoppingEditQtyUnit" data-i18n="buy.unit">Unité</label>
-            <select id="shoppingEditQtyUnit"><option value="piece" data-i18n="unit.piece"></option><option value="pack" data-i18n="unit.pack"></option><option value="bottle" data-i18n="unit.bottle"></option><option value="box" data-i18n="unit.box"></option><option value="bag" data-i18n="unit.bag"></option><option value="kg" data-i18n="unit.kg"></option><option value="g" data-i18n="unit.g"></option><option value="L" data-i18n="unit.L"></option><option value="ml" data-i18n="unit.ml"></option><option value="custom" data-i18n="unit.custom"></option></select>
+            <select id="shoppingEditQtyUnit"><option value="piece" data-i18n="unit.piece">Pièce</option><option value="pack" data-i18n="unit.pack">Pack</option><option value="bottle" data-i18n="unit.bottle">Bouteille</option><option value="box" data-i18n="unit.box">Boîte</option><option value="bag" data-i18n="unit.bag">Sachet</option><option value="kg" data-i18n="unit.kg">kg</option><option value="g" data-i18n="unit.g">g</option><option value="L" data-i18n="unit.L">L</option><option value="ml" data-i18n="unit.ml">ml</option><option value="custom" data-i18n="unit.custom">Autre…</option></select>
           </div>
           <input id="shoppingEditQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
         </div>
@@ -601,7 +605,7 @@
             </div>
           </div>
           <div class="measure-field"><label for="historyEditQtyUnit" data-i18n="buy.unit">Unité</label>
-            <select id="historyEditQtyUnit"><option value="piece" data-i18n="unit.piece"></option><option value="pack" data-i18n="unit.pack"></option><option value="bottle" data-i18n="unit.bottle"></option><option value="box" data-i18n="unit.box"></option><option value="bag" data-i18n="unit.bag"></option><option value="kg" data-i18n="unit.kg"></option><option value="g" data-i18n="unit.g"></option><option value="L" data-i18n="unit.L"></option><option value="ml" data-i18n="unit.ml"></option><option value="custom" data-i18n="unit.custom"></option></select>
+            <select id="historyEditQtyUnit"><option value="piece" data-i18n="unit.piece">Pièce</option><option value="pack" data-i18n="unit.pack">Pack</option><option value="bottle" data-i18n="unit.bottle">Bouteille</option><option value="box" data-i18n="unit.box">Boîte</option><option value="bag" data-i18n="unit.bag">Sachet</option><option value="kg" data-i18n="unit.kg">kg</option><option value="g" data-i18n="unit.g">g</option><option value="L" data-i18n="unit.L">L</option><option value="ml" data-i18n="unit.ml">ml</option><option value="custom" data-i18n="unit.custom">Autre…</option></select>
           </div>
           <input id="historyEditQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
         </div>
@@ -686,6 +690,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.1.0"></script>
+  <script src="app.js?v=9.1.1"></script>
 </body>
 </html>

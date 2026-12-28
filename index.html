@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.0.10" />
+  <link rel="stylesheet" href="style.css?v=9.1.0" />
 </head>
 <body>
 
@@ -219,37 +219,13 @@
       </div>
 
       <div id="shoppingPage" class="page">
-        <button id="openShoppingHistory" class="history-library-trigger" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
-          <span data-i18n="history.title">Articles mémorisés</span>
-          <span id="shoppingHistoryCount" class="category-count">0</span>
-          <span class="category-select-chevron" aria-hidden="true">›</span>
-        </button>
-
-        <div class="shopping-add-area">
-          <div class="composer shopping-composer">
-            <input id="shoppingName" type="text" data-i18n-placeholder="shopping.addPlaceholder" placeholder="Ajouter un article…" maxlength="100" autocomplete="off" />
-            <select id="shoppingQty" class="qty-input quantity-select" aria-label="Quantité"><option value="" data-i18n="shopping.qtyShort">Qté</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
-            <button id="addShoppingBtn" class="add-button" data-i18n-aria="common.add" aria-label="Ajouter">+</button>
-          </div>
-          <div class="shopping-secondary-options">
-            <div class="shopping-category-select advanced-category-control">
-              <span data-i18n="shopping.category">Catégorie</span>
-              <select id="shoppingCategory" class="native-category-select" aria-label="Catégorie"></select>
-              <button id="shoppingCategoryTrigger" class="category-select-trigger" type="button"><span id="shoppingCategoryTriggerLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button>
-            </div>
-            <button id="shoppingUrgentBtn" class="shopping-urgent-button" type="button" aria-pressed="false" data-i18n-title="common.urgent" title="Urgent"><b>!</b><span data-i18n="common.urgent">Urgent</span></button>
-          </div>
-          <div id="shoppingSuggestions" class="shopping-suggestions hidden"></div>
-        </div>
-
+        <button id="openShoppingComposer" class="buy-primary" type="button" aria-haspopup="dialog"><span aria-hidden="true">＋</span><span data-i18n="buy.title">Ajouter un article</span></button>
         <div class="filter-row two-cols semantic-filters" id="shoppingFilters">
           <button class="chip status-active active" aria-pressed="true" data-shopping-filter="todo"><span data-i18n="shopping.toBuy">À acheter</span> <span id="shoppingTodoCount">0</span></button>
           <button class="chip status-done" aria-pressed="false" data-shopping-filter="done"><span data-i18n="shopping.bought">Achetés</span> <span id="shoppingDoneCount">0</span></button>
         </div>
 
         <div class="category-filter-control advanced-category-control">
-          <span data-i18n="shopping.filterCategory">Filtrer par catégorie</span>
           <select id="shoppingCategoryFilter" class="native-category-select"></select>
           <button id="shoppingCategoryFilterTrigger" class="category-select-trigger filter-trigger" type="button"><span id="shoppingCategoryFilterTriggerLabel">Toutes les catégories</span><span class="category-select-chevron">⌄</span></button>
         </div>
@@ -299,6 +275,13 @@
             <p id="profileEmail"></p>
           </div>
         </section>
+
+        <button id="openShoppingHistory" class="history-library-trigger" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
+          <span data-i18n="history.title">Articles mémorisés</span>
+          <span id="shoppingHistoryCount" class="category-count">0</span>
+          <span class="category-select-chevron" aria-hidden="true">›</span>
+        </button>
 
         <section class="profile-card card profile-style-card">
           <div class="profile-section-heading">
@@ -377,7 +360,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.0.10</p>
+        <p class="app-version">CASAMI · v9.1.0</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -509,6 +492,43 @@
     </section>
   </div>
 
+  <div id="shoppingComposerSheet" class="sheet-backdrop hidden">
+    <section class="sheet buy-sheet" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><h3 id="buyTitle" data-i18n="buy.title">Ajouter un article</h3><button id="closeShoppingComposer" type="button" class="icon-button" data-i18n-aria="buy.close">×</button></div>
+      <form id="shoppingComposerForm" class="form-stack">
+        <div class="buy-fields">
+          <div class="shopping-add-area">
+            <input id="shoppingName" type="text" maxlength="100" autocomplete="off" enterkeyhint="done" required data-i18n-aria="buy.name" data-i18n-placeholder="buy.name" placeholder="Nom de l’article"/>
+            <div id="shoppingSuggestions" class="shopping-suggestions hidden"></div>
+          </div>
+          <div class="measure" data-measure="shoppingQty">
+          <div class="measure-field"><label for="shoppingQty" data-i18n="shopping.quantity">Quantité</label>
+            <div class="step-qty">
+              <button type="button" data-step="-1" data-i18n-aria="buy.minus">−</button>
+              <input id="shoppingQty" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="1"/>
+              <button type="button" data-step="1" data-i18n-aria="buy.plus">+</button>
+            </div>
+          </div>
+          <div class="measure-field"><label for="shoppingQtyUnit" data-i18n="buy.unit">Unité</label>
+            <select id="shoppingQtyUnit"><option value="piece" data-i18n="unit.piece"></option><option value="pack" data-i18n="unit.pack"></option><option value="bottle" data-i18n="unit.bottle"></option><option value="box" data-i18n="unit.box"></option><option value="bag" data-i18n="unit.bag"></option><option value="kg" data-i18n="unit.kg"></option><option value="g" data-i18n="unit.g"></option><option value="L" data-i18n="unit.L"></option><option value="ml" data-i18n="unit.ml"></option><option value="custom" data-i18n="unit.custom"></option></select>
+          </div>
+          <input id="shoppingQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
+        </div>
+          <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span>
+              <select id="shoppingCategory" class="native-category-select" aria-label="Catégorie"></select>
+              <button id="shoppingCategoryTrigger" class="category-select-trigger" type="button"><span id="shoppingCategoryTriggerLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button>
+          </div>
+          <button id="shoppingUrgentBtn" class="shopping-urgent-button" type="button" aria-pressed="false" data-i18n-title="common.urgent" title="Urgent"><b>!</b><span data-i18n="common.urgent">Urgent</span></button>
+        </div>
+        <div class="buy-buttons">
+          <button type="submit" id="addShoppingBtn" class="buy-primary"><span aria-hidden="true">＋</span><span data-i18n="common.add">Ajouter</span></button>
+          <button type="button" id="addShoppingMore" data-i18n="buy.more">Ajouter et continuer</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
   <div id="shoppingActionsSheet" class="sheet-backdrop hidden">
     <section class="sheet compact-sheet">
       <div class="sheet-handle"></div>
@@ -531,7 +551,19 @@
       <form id="shoppingEditForm" class="form-stack">
         <input id="shoppingEditId" type="hidden" />
         <label><span data-i18n="shopping.item">Article</span><input id="shoppingEditName" type="text" maxlength="100" required /></label>
-        <label><span data-i18n="shopping.quantity">Quantité</span><select id="shoppingEditQty" class="quantity-select"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label>
+        <div class="measure" data-measure="shoppingEditQty">
+          <div class="measure-field"><label for="shoppingEditQty" data-i18n="shopping.quantity">Quantité</label>
+            <div class="step-qty">
+              <button type="button" data-step="-1" data-i18n-aria="buy.minus">−</button>
+              <input id="shoppingEditQty" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="1"/>
+              <button type="button" data-step="1" data-i18n-aria="buy.plus">+</button>
+            </div>
+          </div>
+          <div class="measure-field"><label for="shoppingEditQtyUnit" data-i18n="buy.unit">Unité</label>
+            <select id="shoppingEditQtyUnit"><option value="piece" data-i18n="unit.piece"></option><option value="pack" data-i18n="unit.pack"></option><option value="bottle" data-i18n="unit.bottle"></option><option value="box" data-i18n="unit.box"></option><option value="bag" data-i18n="unit.bag"></option><option value="kg" data-i18n="unit.kg"></option><option value="g" data-i18n="unit.g"></option><option value="L" data-i18n="unit.L"></option><option value="ml" data-i18n="unit.ml"></option><option value="custom" data-i18n="unit.custom"></option></select>
+          </div>
+          <input id="shoppingEditQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
+        </div>
         <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span><select id="shoppingEditCategory" class="native-category-select"></select><button id="shoppingEditCategoryTrigger" class="category-select-trigger form-category-trigger" type="button"><span id="shoppingEditCategoryTriggerLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button></div>
         <label class="toggle-line">
           <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="shopping.urgentHelp">Mettre cet article en priorité</small></div>
@@ -560,7 +592,19 @@
       <form id="historyEditForm" class="form-stack">
         <input id="historyEditId" type="hidden" />
         <label><span data-i18n="shopping.item">Article</span><input id="historyEditName" type="text" maxlength="100" required /></label>
-        <label><span data-i18n="shopping.quantity">Quantité</span><select id="historyEditQty" class="quantity-select"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label>
+        <div class="measure" data-measure="historyEditQty">
+          <div class="measure-field"><label for="historyEditQty" data-i18n="shopping.quantity">Quantité</label>
+            <div class="step-qty">
+              <button type="button" data-step="-1" data-i18n-aria="buy.minus">−</button>
+              <input id="historyEditQty" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="1"/>
+              <button type="button" data-step="1" data-i18n-aria="buy.plus">+</button>
+            </div>
+          </div>
+          <div class="measure-field"><label for="historyEditQtyUnit" data-i18n="buy.unit">Unité</label>
+            <select id="historyEditQtyUnit"><option value="piece" data-i18n="unit.piece"></option><option value="pack" data-i18n="unit.pack"></option><option value="bottle" data-i18n="unit.bottle"></option><option value="box" data-i18n="unit.box"></option><option value="bag" data-i18n="unit.bag"></option><option value="kg" data-i18n="unit.kg"></option><option value="g" data-i18n="unit.g"></option><option value="L" data-i18n="unit.L"></option><option value="ml" data-i18n="unit.ml"></option><option value="custom" data-i18n="unit.custom"></option></select>
+          </div>
+          <input id="historyEditQtyCustom" class="hidden custom-unit" maxlength="20" data-i18n-aria="buy.custom" data-i18n-placeholder="buy.custom" autocomplete="off"/>
+        </div>
         <div class="form-field-block"><span class="field-label-inline" data-i18n="shopping.category">Catégorie</span><select id="historyEditCategory" class="native-category-select" tabindex="-1" aria-hidden="true"></select><button id="historyEditCategoryTrigger" class="category-select-trigger form-category-trigger" type="button"><span id="historyEditCategoryLabel">📦 Autres</span><span class="category-select-chevron">⌄</span></button></div>
         <label class="toggle-line">
           <div><strong data-i18n="common.urgent">Urgent</strong><small data-i18n="shopping.urgentHelp">Mettre cet article en priorité</small></div>
@@ -642,6 +686,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.0.10"></script>
+  <script src="app.js?v=9.1.0"></script>
 </body>
 </html>

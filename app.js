@@ -90,6 +90,26 @@
       "home.noUrgent": "Rien d’urgent pour le moment.",
       "home.noRecent": "Aucun ajout pour le moment.",
       "home.today": "Aujourd’hui",
+      "buy.title": "A",
+      "buy.name": "j",
+      "buy.close": "o",
+      "buy.unit": "u",
+      "buy.custom": "t",
+      "buy.more": "e",
+      "buy.minus": "r",
+      "buy.plus": " ",
+      "buy.invalid": "u",
+      "buy.long": "n",
+      "unit.piece": " ",
+      "unit.pack": "a",
+      "unit.bottle": "r",
+      "unit.box": "t",
+      "unit.bag": "i",
+      "unit.kg": "c",
+      "unit.g": "l",
+      "unit.L": "e",
+      "unit.ml": "|",
+      "unit.custom": "N",
       "shopping.addPlaceholder": "Ajouter un article…",
       "shopping.qtyShort": "Qté",
       "shopping.toBuy": "À acheter",
@@ -342,6 +362,26 @@
       "home.noUrgent": "Nothing urgent at the moment.",
       "home.noRecent": "Nothing added yet.",
       "home.today": "Today",
+      "buy.title": "A",
+      "buy.name": "d",
+      "buy.close": "d",
+      "buy.unit": " ",
+      "buy.custom": "a",
+      "buy.more": "n",
+      "buy.minus": " ",
+      "buy.plus": "i",
+      "buy.invalid": "t",
+      "buy.long": "e",
+      "unit.piece": "m",
+      "unit.pack": "|",
+      "unit.bottle": "I",
+      "unit.box": "t",
+      "unit.bag": "e",
+      "unit.kg": "m",
+      "unit.g": " ",
+      "unit.L": "n",
+      "unit.ml": "a",
+      "unit.custom": "m",
       "shopping.addPlaceholder": "Add an item…",
       "shopping.qtyShort": "Qty",
       "shopping.toBuy": "To buy",
@@ -627,17 +667,121 @@
     return members.find(member => member.id === user?.id) || null;
   }
 
-  function ensureQuantityValue(select, value) {
-    if (!select) return;
-    const wanted = String(value || "");
-    if (wanted && ![...select.options].some(option => option.value === wanted)) {
-      const option = document.createElement("option");
-      option.value = wanted;
-      option.textContent = wanted;
-      option.dataset.legacyQuantity = "true";
-      select.appendChild(option);
+  // Existing quantities stay human-readable in both text columns (20 characters).
+  const measureWords = {
+    pack:["pack","packs","pack","packs"], bottle:["bouteille","bouteilles","bottle","bottles"],
+    bag:["sachet","sachets","bag","bags"], box:["boîte","boîtes","box","boxes"],
+    kg:["kg"], g:["g"], L:["L","litre","litres","liter","liters"], ml:["ml"]
+  };
+  function parseMeasure(value) {
+    const raw = String(value || "").trim();
+    const match = raw.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+    const number = match?.[1] || "";
+    const suffix = match ? match[2] : raw;
+    const unit = !suffix ? "piece" : Object.keys(measureWords).find(key =>
+      measureWords[key].some(word => word.toLowerCase() === suffix.toLowerCase())) || "custom";
+    return { number, unit, suffix };
+  }
+  function measureLabel(unit, number, english) {
+    const words = measureWords[unit];
+    if (!words) return "";
+    if (words.length !== 4) return words[0];
+    return words[(english ? 2 : 0) + (Number(number.replace(",", ".")) > 1 ? 1 : 0)];
+  }
+  function displayMeasure(value) {
+    const {number,unit} = parseMeasure(value);
+    if (!number || unit === "custom") return value;
+    const en = currentLang === "uk";
+    return [number.replace(/[.,]/, en ? "." : ","),measureLabel(unit,number,en)].join(" ").trim();
+  }
+  function ensureQuantityValue(input, value) {
+    const {number,unit,suffix} = parseMeasure(value);
+    input.value = number;
+    input.dataset.originalMeasure = String(value || "");
+    $(input.id+"Unit").value = unit;
+    const extra = $(input.id+"Custom");
+    extra.value = unit === "custom" ? suffix : "";
+    extra.classList.toggle("hidden",unit !== "custom");
+  }
+  function readMeasure(id, quiet = false) {
+    const input = $(id), unit = $(id+"Unit").value || "piece", extra = $(id+"Custom");
+    const number = input.value.trim(), original = input.dataset.originalMeasure;
+    if (original) {
+      const old = parseMeasure(original);
+      if (number === old.number && unit === old.unit && (unit !== "custom" || old.suffix === extra.value.trim())) return original;
     }
-    select.value = wanted;
+    function invalid(field,key) {
+      if (!quiet) { field.focus(); showToast(t(key),"warning"); }
+      return false;
+    }
+    if (!number && unit === "piece") return "";
+    const amount = (number || "1").replace(".",",").replace(/^,/, "0,");
+    if (!/^\d+(,\d+)?$/.test(amount) || !(Number(amount.replace(",",".")) > 0)) return invalid(input,"buy.invalid");
+    const suffix = unit === "custom" ? extra.value.trim() : measureLabel(unit,amount,false);
+    if (unit === "custom" && !suffix) return invalid(extra,"buy.custom");
+    const result = (amount+" "+suffix).trim();
+    return result.length > 20 ? invalid(unit === "custom" ? extra : input,"buy.long") : result;
+  }
+
+  function closeShoppingComposer() {
+    $("shoppingComposerSheet").classList.add("hidden");
+    $("shoppingSuggestions").classList.add("hidden");
+    $("shoppingName").blur?.();
+    if (document.activeElement && $("shoppingComposerSheet").contains?.(document.activeElement)) document.activeElement.blur();
+  }
+  function fitComposer() {
+    const viewport = window.visualViewport;
+    const sheet = $("shoppingComposerSheet");
+    if (viewport && !sheet.classList.contains("hidden")) {
+      sheet.style.top = viewport.offsetTop + "px";
+      sheet.style.height = viewport.height + "px";
+      sheet.classList.toggle("keyboard-up", viewport.height < window.innerHeight * .82);
+    }
+  }
+  function bindShoppingComposer() {
+    qsa("[data-measure]").forEach(row => {
+      const id = row.dataset.measure;
+      const input = $(id), picker = $(id+"Unit"), extra = $(id+"Custom");
+      picker.addEventListener("change", () => {
+        extra.classList.toggle("hidden", picker.value !== "custom");
+        if (!input.value && picker.value !== "piece") input.value = "1";
+        if (picker.value === "custom") extra.focus();
+      });
+      input.addEventListener("focus", () => input.select());
+      row.querySelectorAll("[data-step]").forEach(button => button.addEventListener("click", () => {
+        const value = Number(input.value.trim().replace(",",".") || 1);
+        if (!Number.isFinite(value)) return input.focus();
+        const next = Number((value + Number(button.dataset.step)).toFixed(8));
+        if (next <= 0) {
+          if (picker.value === "piece") input.value = "";
+          return;
+        }
+        input.value = String(next).replace(".",currentLang === "uk" ? "." : ",");
+      }));
+    });
+    const panel = $("shoppingComposerSheet");
+    window.visualViewport?.addEventListener("resize",fitComposer);
+    window.visualViewport?.addEventListener("scroll",fitComposer);
+    $("openShoppingComposer").addEventListener("click", () => {
+      panel.classList.remove("hidden");
+      fitComposer();
+      panel.querySelector(".buy-fields").scrollTop = 0;
+      $("shoppingName").focus({preventScroll:true});
+    });
+    $("closeShoppingComposer").addEventListener("click",closeShoppingComposer);
+    panel.addEventListener("click",e => { if (e.target === panel) closeShoppingComposer(); });
+    panel.addEventListener("keydown", e => { if (e.key === "Escape") closeShoppingComposer(); });
+    const form = $("shoppingComposerForm");
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!$("shoppingName").value.trim()) return $("shoppingName").focus();
+      addShopping(false);
+    });
+    $("addShoppingMore").addEventListener("click", () => {
+      if (!form.reportValidity() || !$("shoppingName").value.trim()) return $("shoppingName").focus();
+      $("shoppingName").focus({preventScroll:true});
+      addShopping(true);
+    });
   }
 
   function allShoppingCategories() {
@@ -1398,7 +1542,7 @@
               ${showCategory && shoppingCategoryFilter === "all" ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}
             </div>
           </div>
-          ${item.quantity ? `<span class="badge quantity">${esc(item.quantity)}</span>` : ""}
+          ${item.quantity ? `<span class="badge quantity">${esc(displayMeasure(item.quantity))}</span>` : ""}
           <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))}">⋮</button>
         </div>
       `;
@@ -1660,6 +1804,7 @@
   }
 
   function openCategoryPicker(target) {
+    document.activeElement?.blur?.();
     categoryPickerTarget = target;
     renderCategoryPicker();
     $("categoryPickerSheet").classList.remove("hidden");
@@ -1799,7 +1944,12 @@
 
   function closeCategoryEditor() {
     if (categoryManagementTarget) finishCategoryManagement();
-    else closeSheets();
+    else if (categoryEditorReturnTarget) {
+      const target = categoryEditorReturnTarget;
+      categoryEditorReturnTarget = null;
+      $("categoryEditSheet").classList.add("hidden");
+      openCategoryPicker(target);
+    } else closeSheets();
   }
 
   function openCategoryEditor(category = null, returnTarget = null) {
@@ -1854,6 +2004,10 @@
     if (id && categoryManagementTarget) {
       await loadAll();
       finishCategoryManagement();
+    } else if (target) {
+      $("categoryEditSheet").classList.add("hidden");
+      closeCategoryPicker();
+      await loadAll();
     } else {
       closeSheets();
       await loadAll();
@@ -1956,6 +2110,7 @@
   }
 
   function closeSheets() {
+    closeShoppingComposer();
     categoryManagementTarget = null;
     categoryActionKey = null;
     categoryPickerTarget = null;
@@ -1990,6 +2145,7 @@
     }
 
     const query = normaliseItemName(input.value);
+    if (!query) { host.classList.add("hidden"); return; }
     const matches = shoppingHistory
       .filter(item => !query || normaliseItemName(item.display_name).includes(query))
       .sort((a, b) => {
@@ -2002,21 +2158,12 @@
       })
       .slice(0, 6);
 
-    if (!matches.length) {
-      if (!query && shoppingHistory.length === 0) {
-        host.innerHTML = `<div class="suggestion-empty">${esc(t("shopping.noneHistory"))}</div>`;
-        host.classList.remove("hidden");
-      } else {
-        host.classList.add("hidden");
-      }
-      return;
-    }
-
+    if (!matches.length) { host.classList.add("hidden"); return; }
     host.innerHTML = matches.map(item => `
       <button type="button" class="shopping-suggestion" data-history-id="${item.id}">
         <span class="suggestion-copy">
           <strong>${esc(item.display_name)}</strong>
-          <small>${esc(t("shopping.historyHint"))}${item.last_quantity ? ` · ${esc(item.last_quantity)}` : ""}</small>
+          <small>${esc(t("shopping.historyHint"))}${item.last_quantity ? ` · ${esc(displayMeasure(item.last_quantity))}` : ""}</small>
         </span>
         <span class="suggestion-badges">
           <span class="badge category">${categoryMeta(item.last_category || fallbackCategoryKey()).emoji} ${esc(categoryLabel(item.last_category || fallbackCategoryKey()))}</span>
@@ -2036,7 +2183,7 @@
     renderCategoryControls();
     setNewShoppingUrgent(!!historyItem.last_urgent);
     $("shoppingSuggestions").classList.add("hidden");
-    $("shoppingQty").focus();
+    $("shoppingName").blur?.();
   }
 
   function renderShoppingHistoryManager() {
@@ -2059,7 +2206,7 @@
           <strong>${esc(name)}</strong>
           <span class="history-library-meta">
             <span class="badge category">${esc(categoryDisplay(item.last_category || fallbackCategoryKey()))}</span>
-            ${item.last_quantity ? `<span class="badge quantity">${esc(item.last_quantity)}</span>` : ""}
+            ${item.last_quantity ? `<span class="badge quantity">${esc(displayMeasure(item.last_quantity))}</span>` : ""}
             ${item.last_urgent ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}
           </span>
         </button>
@@ -2127,10 +2274,12 @@
       return;
     }
     const homeId = household.id;
+    const quantity = readMeasure("historyEditQty");
+    if (quantity === false) return;
     const payload = {
       display_name: name,
       normalized_name: normalized,
-      last_quantity: $("historyEditQty").value.trim() || null,
+      last_quantity: quantity || null,
       last_category: categoryMeta($("historyEditCategory").value || fallbackCategoryKey()).key,
       last_urgent: $("historyEditUrgent").checked
     };
@@ -2244,19 +2393,23 @@
     if (shoppingWriteInFlight) return;
     shoppingWriteInFlight = true;
     if (button) button.disabled = true;
+    const more = button === $("addShoppingBtn") ? $("addShoppingMore") : null;
+    if (more) more.disabled = true;
     try {
       await work();
     } catch (error) {
       showShoppingWriteError(error, name, errorKey);
     } finally {
       shoppingWriteInFlight = false;
+      if (more) more.disabled = false;
       if (button) button.disabled = false;
     }
   }
 
-  async function addShopping() {
+  async function addShopping(again = false) {
     const name = $("shoppingName").value.trim();
-    const quantity = $("shoppingQty").value.trim();
+    const quantity = readMeasure("shoppingQty");
+    if (quantity === false) return;
     const selectedCategory = $("shoppingCategory").value;
     const category = categoryMeta(selectedCategory === "__add_category__" ? newShoppingCategory : selectedCategory || newShoppingCategory).key;
     const urgent = newShoppingUrgent;
@@ -2278,15 +2431,28 @@
 
       // Preserve text the user may have started entering while the request was in flight.
       if ($("shoppingName").value.trim() === name &&
-          $("shoppingQty").value.trim() === quantity &&
+          readMeasure("shoppingQty", true) === quantity &&
           $("shoppingCategory").value === selectedCategory &&
           newShoppingUrgent === urgent) {
         $("shoppingName").value = "";
-        $("shoppingQty").value = "";
+        ensureQuantityValue($("shoppingQty"), "");
         newShoppingCategory = fallbackCategoryKey();
         renderCategoryControls();
         setNewShoppingUrgent(false);
         $("shoppingSuggestions").classList.add("hidden");
+        if (again && !$("shoppingComposerSheet").classList.contains("hidden")) {
+          $("shoppingName").focus();
+          $("shoppingName").scrollIntoView?.({block:"nearest"});
+        } else closeShoppingComposer();
+      }
+      if (shoppingFilter !== "todo") {
+        shoppingFilter = "todo";
+        qsa("#shoppingFilters [data-shopping-filter]").forEach(tab => {
+          const selected = tab.dataset.shoppingFilter === shoppingFilter;
+          tab.classList.toggle("active", selected);
+          tab.setAttribute("aria-pressed", String(selected));
+        });
+        renderShopping();
       }
       showShoppingFeedback("toast.shoppingAdded", name);
       await rememberShoppingItem(name, quantity, urgent, category);
@@ -2378,7 +2544,8 @@
     event.preventDefault();
     const id = $("shoppingEditId").value;
     const name = $("shoppingEditName").value.trim();
-    const quantity = $("shoppingEditQty").value.trim();
+    const quantity = readMeasure("shoppingEditQty");
+    if (quantity === false) return;
     const categoryValue = $("shoppingEditCategory").value;
     const category = categoryMeta(categoryValue === "__add_category__" ? $("shoppingEditCategory").dataset.lastValue : categoryValue || fallbackCategoryKey()).key;
     const isUrgent = $("shoppingEditUrgent").checked;
@@ -2869,7 +3036,8 @@
     if (!sheet) return;
     sheet.classList.add("sheet-dismissing");
     setTimeout(() => {
-      if (backdrop.id === "categoryPickerSheet") closeCategoryPicker();
+      if (backdrop.id === "shoppingComposerSheet") closeShoppingComposer();
+      else if (backdrop.id === "categoryPickerSheet") closeCategoryPicker();
       else if (backdrop.id === "categoryActionsSheet") finishCategoryManagement();
       else if (backdrop.id === "categoryEditSheet") closeCategoryEditor();
       else if (backdrop.id === "historyEditSheet") closeHistoryEditor();
@@ -3143,9 +3311,7 @@
       renderCategoryControls();
       renderShopping();
     });
-    $("addShoppingBtn").addEventListener("click", addShopping);
-    $("shoppingName").addEventListener("keydown", event => { if (event.key === "Enter") addShopping(); });
-    $("shoppingQty").addEventListener("keydown", event => { if (event.key === "Enter") addShopping(); });
+    bindShoppingComposer();
     $("shoppingName").addEventListener("focus", () => renderShoppingSuggestions(true));
     $("shoppingName").addEventListener("input", () => renderShoppingSuggestions(true));
     $("clearBoughtBtn").addEventListener("click", clearBought);

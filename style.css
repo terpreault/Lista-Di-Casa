@@ -2321,3 +2321,69 @@ html.casami-app-open .shell {
 #closePhotoViewer { z-index: 2; background: rgba(35,53,72,.72); }
 .photo-viewer-hint { text-align: center; padding-inline: 14px; pointer-events: none; }
 #photoViewer.zoomed .photo-viewer-hint { visibility: hidden; }
+
+/* Courses: lightweight list, thumb-accessible composer. */
+.buy-primary {
+  width: 100%; min-height: 51px; border: 0; border-radius: 16px;
+  background: var(--green); color: var(--ink); font-size: 16px; font-weight: 800;
+  display: flex; justify-content: center; align-items: center; gap: 7px;
+  box-shadow: 0 5px 13px rgba(73,192,149,.17);
+  transition: transform .14s ease;
+}
+.buy-primary span[aria-hidden] { font-size: 21px; line-height: 1; }
+.buy-primary:active, .step-qty button:active { transform: scale(.97); }
+#shoppingPage .category-filter-control { display: block; padding: 0; }
+#shoppingCategoryFilterTrigger { min-height: 44px; font-size: 13px; padding-inline: 14px; }
+#profilePage .history-library-trigger { min-height: 50px; margin: 0 0 14px; }
+#shoppingComposerSheet { bottom: auto; height: 100dvh; }
+.buy-sheet { display: flex; flex-direction: column; max-height: min(94%, 680px);
+  padding: 10px 18px calc(10px + var(--safe-bottom)); overflow: hidden; }
+.buy-sheet .sheet-head { margin: 0 0 9px; }
+.buy-sheet .sheet-handle, .buy-sheet .sheet-head { flex: none; }
+#shoppingComposerForm { min-height: 0; display: flex; flex-direction: column; gap: 0; }
+.buy-fields {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin-inline: -5px; padding: 4px 5px 12px;
+}
+.buy-fields > * + * { margin-top: 14px; }
+.buy-sheet .shopping-suggestions {
+  position: static; margin-top: 6px; max-height: 165px; box-shadow: none;
+  overscroll-behavior: contain;
+}
+.buy-sheet .shopping-suggestion { min-height: 50px; }
+.buy-sheet .suggestion-copy { min-width: 0; overflow-wrap: anywhere; }
+#shoppingName { font-size: 16px; min-height: 48px; }
+#shoppingCategoryTrigger { min-height: 46px; border: 1px solid var(--line); font-size: 14px;
+  padding-inline: 14px; background: white; }
+#shoppingCategoryTriggerLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#shoppingUrgentBtn { font-size: 14px; min-height: 44px; padding-inline: 16px; border-radius: 14px; }
+#shoppingUrgentBtn.active::after { content: "✓"; font-weight: 800; }
+.buy-buttons { flex: none; padding-top: 10px; border-top: 1px solid var(--line); }
+#addShoppingMore { display: block; width: 100%; min-height: 44px; border: 0; background: transparent;
+  color: #6841C5; font-weight: 750; font-size: 14px; }
+#addShoppingMore:disabled { opacity: .55; }
+.measure { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: 10px; }
+.measure-field { min-width: 0; display: grid; gap: 7px; grid-template-columns: minmax(0,1fr); }
+.measure-field label { color: #536066; font-size: 13px; }
+.measure-field select { min-width: 0; padding: 0 8px; height: 48px; font-size: 16px; }
+.measure .custom-unit { grid-column: 1/-1; min-width: 0; font-size: 16px; }
+.step-qty { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center;
+  border: 1px solid var(--line); border-radius: 14px; background: white; height: 48px; }
+.step-qty:focus-within { border-color: var(--lavender); }
+.step-qty button { background: var(--lavender-faint); border: 0; color: var(--lavender);
+  height: 44px; font-size: 21px; border-radius: 12px; font-weight: 700; }
+.step-qty input { font-size: 16px; font-weight: 700; text-align: center; min-width: 0; padding: 0;
+  height: 44px; background: transparent; border: 0; box-shadow: none; }
+.step-qty input::placeholder { opacity: 1; color: var(--ink); }
+#shoppingList .badge.quantity { max-width: 32%; white-space: normal; overflow-wrap: anywhere; }
+.keyboard-up .buy-sheet { padding-bottom: 4px; max-height: 98%; }
+.keyboard-up .buy-buttons { display: grid; grid-template-columns: 1fr 1.1fr; gap: 6px; padding-top: 6px; }
+.keyboard-up .buy-primary { min-height: 46px; }
+.keyboard-up .buy-sheet .sheet-head { margin-bottom: 4px; }
+.keyboard-up .buy-sheet .sheet-handle { margin-bottom: 5px; }
+@media (max-height: 520px) {
+  .buy-sheet { max-height: 100%; padding-bottom: 4px; margin-bottom: 0; }
+  .buy-buttons { display: flex; align-items: center; padding-top: 5px; }
+  .buy-sheet .sheet-head, .buy-sheet .sheet-handle { margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .buy-sheet { animation: none; } }

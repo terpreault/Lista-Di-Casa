@@ -204,7 +204,7 @@
       "purchase.addError": "Impossible d’ajouter cet achat.",
       "purchase.saveError": "Impossible d’enregistrer cet achat.",
       "purchase.linkOpen": "Ouvrir le lien",
-      "purchase.photoCloseHint": "Glissez vers le bas pour fermer",
+      "purchase.photoCloseHint": "Pincez pour zoomer · Glissez vers le bas pour fermer",
       "home.housePurchases": "Achats maison",
       "home.housePurchasesToBuy": "à acheter",
       "home.urgentShort": "urgent",
@@ -456,7 +456,7 @@
       "purchase.addError": "Unable to add this purchase.",
       "purchase.saveError": "Unable to save this purchase.",
       "purchase.linkOpen": "Open link",
-      "purchase.photoCloseHint": "Swipe down to close",
+      "purchase.photoCloseHint": "Pinch to zoom · Swipe down to close",
       "home.housePurchases": "Home purchases",
       "home.housePurchasesToBuy": "to buy",
       "home.urgentShort": "urgent",
@@ -569,8 +569,8 @@
   let homePurchases = [];
   let houseMode = "tasks";
   let taskFilter = "todo";
-  let homePurchaseFilter = "all";
-  let shoppingFilter = "all";
+  let homePurchaseFilter = "todo";
+  let shoppingFilter = "todo";
   let shoppingCategoryFilter = "all";
   let realtimeChannel = null;
   let toastTimer = null;
@@ -1304,13 +1304,11 @@
       : `Bonjour ${currentName()} !`;
     $("householdCode").textContent = household?.join_code || "—";
 
-    const activeShopping = shopping.filter(x => !x.is_done && !x.saved_for_later).length;
-    const laterShopping = shopping.filter(x => !x.is_done && x.saved_for_later).length;
+    const activeShopping = shopping.filter(x => !x.is_done).length;
     const boughtShopping = shopping.filter(x => x.is_done).length;
-    const urgentShopping = shopping.filter(x => !x.is_done && !x.saved_for_later && x.is_urgent).length;
+    const urgentShopping = shopping.filter(x => !x.is_done && x.is_urgent).length;
     const todoTasks = tasks.filter(x => !x.is_done);
-    const activeHomePurchases = homePurchases.filter(x => x.status === "todo");
-    const laterHomePurchases = homePurchases.filter(x => x.status === "later");
+    const activeHomePurchases = homePurchases.filter(x => x.status !== "bought");
     const boughtHomePurchases = homePurchases.filter(x => x.status === "bought");
     const urgentTasks = todoTasks.filter(x => x.is_urgent).length;
     const urgentPurchases = activeHomePurchases.filter(x => x.is_urgent).length;
@@ -1324,13 +1322,10 @@
     updateHomeUrgentBadge("taskUrgentHome", urgentTasks);
     updateHomeUrgentBadge("homePurchaseUrgent", urgentPurchases);
 
-    if ($("homePurchaseAllCount")) $("homePurchaseAllCount").textContent = `(${homePurchases.length})`;
     $("homePurchaseTodoCount").textContent = `(${activeHomePurchases.length})`;
-    $("homePurchaseLaterCount").textContent = `(${laterHomePurchases.length})`;
     $("homePurchaseBoughtCount").textContent = `(${boughtHomePurchases.length})`;
     $("shoppingCounter").textContent = currentLang === "uk" ? `${activeShopping} to buy` : `${activeShopping} à acheter`;
     $("shoppingTodoCount").textContent = `(${activeShopping})`;
-    $("shoppingLaterCount").textContent = `(${laterShopping})`;
     $("shoppingDoneCount").textContent = `(${boughtShopping})`;
 
     if ($("profileName")) $("profileName").textContent = currentName();
@@ -1350,14 +1345,7 @@
     renderProfileStyle();
     renderShoppingSuggestions(false);
     updateShoppingHistoryUI();
-    updateShoppingActionLabels();
     updateHomePurchaseActionLabels();
-  }
-
-  function shoppingStatusRank(item) {
-    if (item.is_done) return 2;
-    if (item.saved_for_later) return 1;
-    return 0;
   }
 
   function compareShoppingNames(a, b) {
@@ -1368,11 +1356,9 @@
 
   function renderShopping() {
     const host = $("shoppingList");
-    let shown = shopping.filter(item => !syncingPurchases.has(item.id));
-
-    if (shoppingFilter === "todo") shown = shown.filter(item => !item.is_done && !item.saved_for_later);
-    if (shoppingFilter === "later") shown = shown.filter(item => !item.is_done && item.saved_for_later);
-    if (shoppingFilter === "done") shown = shown.filter(item => item.is_done);
+    const done = shoppingFilter === "done";
+    $("clearBoughtBtn").classList.toggle("hidden", !done || !shopping.some(item => item.is_done));
+    let shown = shopping.filter(item => !syncingPurchases.has(item.id) && Boolean(item.is_done) === done);
     if (shoppingCategoryFilter !== "all") shown = shown.filter(item => (item.category || "other") === shoppingCategoryFilter);
 
     if (!shown.length) {
@@ -1381,13 +1367,8 @@
     }
 
     // Keep urgent articles at the top without changing the saved category order.
-    const urgent = shown.filter(item => shoppingStatusRank(item) === 0 && item.is_urgent).sort(compareShoppingNames);
-    const later = shoppingFilter === "all" ? shown.filter(item => shoppingStatusRank(item) === 1).sort(compareShoppingNames) : [];
-    const bought = shoppingFilter === "all" ? shown.filter(item => shoppingStatusRank(item) === 2).sort(compareShoppingNames) : [];
-    const ordered = shown.filter(item => {
-      if (shoppingStatusRank(item) === 0 && item.is_urgent) return false;
-      return shoppingFilter !== "all" || shoppingStatusRank(item) === 0;
-    }).sort((a, b) =>
+    const urgent = shown.filter(item => !done && item.is_urgent).sort(compareShoppingNames);
+    const ordered = shown.filter(item => done || !item.is_urgent).sort((a, b) =>
       categoryRank(a.category || "other") - categoryRank(b.category || "other") ||
       compareShoppingNames(a, b)
     );
@@ -1404,7 +1385,6 @@
       const checked = item.is_done || pending;
       const statusClasses = [
         item.is_done ? "done" : "",
-        item.saved_for_later && !item.is_done ? "saved-later" : "",
         pending ? "purchase-pending" : ""
       ].filter(Boolean).join(" ");
 
@@ -1415,7 +1395,6 @@
             <div class="item-title">${esc(item.name)}</div>
             <div class="item-meta">
               ${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}
-              ${item.saved_for_later && !item.is_done ? `<span class="badge later">${esc(t("shopping.savedLater"))}</span>` : ""}
               ${showCategory && shoppingCategoryFilter === "all" ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}
             </div>
           </div>
@@ -1454,12 +1433,7 @@
       `;
     }).join("");
 
-    // In the all-items view, active purchases come before saved and bought items.
-    // The dedicated Later/Bought filters still group articles by category.
-    host.innerHTML = renderStatusSection(urgent, t("shopping.urgentToBuy"), "urgent") +
-      categorySections +
-      renderStatusSection(later, t("shopping.later"), "later") +
-      renderStatusSection(bought, t("shopping.bought"), "done");
+    host.innerHTML = renderStatusSection(urgent, t("shopping.urgentToBuy"), "urgent") + categorySections;
   }
 
   function renderTasks() {
@@ -1468,7 +1442,6 @@
 
     if (taskFilter === "todo") shown = shown.filter(tk => !tk.is_done);
     if (taskFilter === "done") shown = shown.filter(tk => tk.is_done);
-    if (taskFilter === "mine") shown = shown.filter(tk => !tk.is_done && tk.assignee === user.id);
 
     shown.sort((a, b) =>
       Number(a.is_done) - Number(b.is_done) ||
@@ -1501,7 +1474,7 @@
       ...tasks.filter(task => !task.is_done && task.is_urgent).map(task => ({
         kind: "task", id: task.id, title: task.title, assignee: task.assignee, created_at: task.created_at
       })),
-      ...homePurchases.filter(item => item.status === "todo" && item.is_urgent).map(item => ({
+      ...homePurchases.filter(item => item.status !== "bought" && item.is_urgent).map(item => ({
         kind: "purchase", id: item.id, title: item.title, assignee: item.assignee, created_at: item.created_at
       }))
     ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3);
@@ -1965,16 +1938,7 @@
     if (!item) return;
     shoppingActionItemId = item.id;
     $("shoppingActionName").textContent = item.name;
-    updateShoppingActionLabels();
     $("shoppingActionsSheet").classList.remove("hidden");
-  }
-
-  function updateShoppingActionLabels() {
-    const item = shopping.find(row => row.id === shoppingActionItemId);
-    if (!$("shoppingLaterActionText")) return;
-    $("shoppingLaterActionText").textContent = item?.saved_for_later && !item?.is_done
-      ? t("shopping.backToList")
-      : t("shopping.saveLater");
   }
 
   function openShoppingEditSheet(item) {
@@ -2263,7 +2227,7 @@
     const normalized = normaliseItemName(name);
     const existing = (data || []).find(item => item.id !== excludeId && normaliseItemName(item.name) === normalized);
     if (!existing) return false;
-    showShoppingFeedback(existing.saved_for_later ? "toast.shoppingDuplicateLater" : "toast.shoppingDuplicate", name);
+    showShoppingFeedback("toast.shoppingDuplicate", name);
     return true;
   }
 
@@ -2410,34 +2374,6 @@
     await loadAll();
   }
 
-  async function toggleSaveForLater(id) {
-    const item = shopping.find(row => row.id === id);
-    if (!item) return;
-
-    if (pendingPurchases.has(id)) {
-      clearTimeout(pendingPurchaseTimers.get(id));
-      pendingPurchases.delete(id);
-      pendingPurchaseTimers.delete(id);
-    }
-
-    const nextLater = !(item.saved_for_later && !item.is_done);
-    await withShoppingWrite(item.name, "toast.updateError", $("shoppingLaterAction"), async () => {
-      if (item.is_done && await hasShoppingDuplicate(item.name, id)) return;
-      const { error } = await supabase.from("shopping_items")
-        .update({
-          saved_for_later: nextLater,
-          is_done: false,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", id);
-
-      if (error) throw error;
-      closeSheets();
-      showToast(nextLater ? t("toast.savedLater") : t("toast.backToList"));
-      await loadAll();
-    });
-  }
-
   async function saveShoppingEdit(event) {
     event.preventDefault();
     const id = $("shoppingEditId").value;
@@ -2504,8 +2440,7 @@
   function renderHomePurchases() {
     const host = $("homePurchaseList");
     if (!host) return;
-    let shown = [...homePurchases];
-    if (homePurchaseFilter !== "all") shown = shown.filter(item => item.status === homePurchaseFilter);
+    const shown = homePurchases.filter(item => (item.status === "bought") === (homePurchaseFilter === "bought"));
     shown.sort((a, b) =>
       Number(b.is_urgent) - Number(a.is_urgent) ||
       new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at)
@@ -2521,10 +2456,10 @@
       const bought = item.status === "bought";
       const checked = bought || pending;
       const link = safeExternalUrl(item.url);
-      const statusClass = bought ? "done" : item.status === "later" ? "saved-later" : "";
+      const statusClass = bought ? "done" : "";
       const photoUrl = homePurchasePhotoUrls.get(item.id) || "";
-      const statusText = bought ? t("purchase.bought") : item.status === "later" ? t("purchase.later") : t("purchase.toBuy");
-      const statusTone = bought ? "status-bought" : item.status === "later" ? "status-later-badge" : "status-tobuy";
+      const statusText = bought ? t("purchase.bought") : t("purchase.toBuy");
+      const statusTone = bought ? "status-bought" : "status-tobuy";
 
       return `
         <article class="purchase-product-card ${statusClass} ${pending ? "purchase-pending" : ""}">
@@ -2565,7 +2500,7 @@
     $("homePurchaseTitle").value = item?.title || "";
     $("homePurchaseAssignee").value = item?.assignee || "";
     $("homePurchasePrice").value = item?.estimated_price ?? "";
-    $("homePurchaseStatus").value = item?.status || "todo";
+    $("homePurchaseStatus").value = item?.status === "bought" ? "bought" : "todo";
     $("homePurchaseNote").value = item?.note || "";
     $("homePurchaseUrl").value = item?.url || "";
     $("homePurchaseUrgentToggle").checked = !!item?.is_urgent;
@@ -2593,7 +2528,6 @@
   function updateHomePurchaseActionLabels() {
     const item = homePurchases.find(row => row.id === homePurchaseActionId);
     if (!item) return;
-    $("homePurchaseLaterActionText").textContent = item.status === "later" ? t("purchase.backToBuy") : t("purchase.saveLater");
     $("homePurchaseBoughtActionText").textContent = item.status === "bought" ? t("purchase.markToBuy") : t("purchase.markBought");
   }
 
@@ -2734,15 +2668,8 @@
     if (error) return showToast(t("toast.updateError"), "warning");
     closeSheets();
     if (nextStatus === "bought") showActionFeedback("toast.purchaseBought", item.title);
-    else showToast(t(nextStatus === "later" ? "purchase.savedLater" : "purchase.backToList"));
+    else showToast(t("purchase.backToList"));
     await loadAll();
-  }
-
-  async function toggleHomePurchaseLater(id) {
-    const item = homePurchases.find(row => row.id === id);
-    if (!item) return;
-    const next = item.status === "later" ? "todo" : "later";
-    await setHomePurchaseStatus(id, next);
   }
 
   async function toggleHomePurchaseBoughtAction(id) {
@@ -2846,6 +2773,7 @@
   function closePhotoViewer() {
     $("photoViewer").classList.add("hidden");
     $("photoViewer").setAttribute("aria-hidden", "true");
+    resetPhotoGesture();
     $("photoViewerImage").removeAttribute("src");
     $("photoViewer").style.background = "";
     $("photoViewer").classList.remove("is-dragging");
@@ -2853,39 +2781,86 @@
     $("photoViewerImage").style.transform = "";
   }
 
+  let resetPhotoGesture = () => {};
+
   function bindPhotoViewerSwipe() {
     const viewer = $("photoViewer");
-    let startY = 0;
-    let deltaY = 0;
-    viewer.addEventListener("pointerdown", event => {
-      if (event.isPrimary === false || event.target.closest("#closePhotoViewer")) return;
-      const pointer = event.pointerId;
+    const image = $("photoViewerImage");
+    const fingers = new Map();
+    const clamp = (v, max) => Math.min(max, Math.max(-max, v));
+    let scale = 1, x = 0, y = 0, base, multi = false;
+    function draw() {
+      x = clamp(x, image.offsetWidth * (scale - 1) / 2);
+      y = clamp(y, image.offsetHeight * (scale - 1) / 2);
+      image.style.transform = scale === 1 ? "" : `translate3d(${x}px,${y}px,0) scale(${scale})`;
+      viewer.style.background = "";
+      viewer.classList.toggle("zoomed", scale > 1);
+    }
+    resetPhotoGesture = () => {
+      fingers.clear();
+      base = null;
+      multi = false;
+      scale = 1;
+      x = y = 0;
+      viewer.classList.remove("is-dragging");
+      draw();
+    };
+    function pair() {
+      const [a,b] = fingers.values();
+      return { x:(a.x+b.x)/2, y:(a.y+b.y)/2, distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)) };
+    }
+    function start() {
+      if (fingers.size === 2) {
+        multi = true;
+        draw();
+        const rect = image.getBoundingClientRect();
+        base = { ...pair(), scale, x0:x, y0:y, cx:rect.left+rect.width/2, cy:rect.top+rect.height/2 };
+      } else {
+        base = { ...fingers.values().next().value, x0:x, y0:y };
+      }
+    }
+    viewer.addEventListener("pointerdown", e => {
+      if (e.target.closest("#closePhotoViewer") || fingers.size >= 2 || e.button !== 0) return;
+      fingers.set(e.pointerId, {x:e.clientX, y:e.clientY, backdrop:e.target === viewer});
+      e.target.setPointerCapture?.(e.pointerId);
       viewer.classList.add("is-dragging");
-      startY = event.clientY;
-      deltaY = 0;
-      const move = moveEvent => {
-        if (moveEvent.pointerId !== pointer) return;
-        deltaY = Math.max(0, moveEvent.clientY - startY);
-        moveEvent.preventDefault();
-        $("photoViewerImage").style.transform = `translateY(${deltaY}px) scale(${Math.max(.88, 1 - deltaY / 1200)})`;
-        viewer.style.background = `rgba(20,25,31,${Math.max(.15, .92 - deltaY / 500)})`;
-      };
-      const end = release => {
-        if (release.pointerId !== pointer) return;
-        viewer.classList.remove("is-dragging");
-        window.removeEventListener("pointermove", move);
-        window.removeEventListener("pointerup", end);
-        window.removeEventListener("pointercancel", end);
-        if (release.type === "pointerup" && release.clientY - startY > 75) closePhotoViewer();
-        else {
-          $("photoViewerImage").style.transform = "";
-          viewer.style.background = "";
-        }
-      };
-      window.addEventListener("pointermove", move, { passive: false });
-      window.addEventListener("pointerup", end);
-      window.addEventListener("pointercancel", end);
+      start();
     });
+    viewer.addEventListener("pointermove", e => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+      if (fingers.size === 2) {
+        const p = pair();
+        scale = Math.max(1, Math.min(5, base.scale*p.distance/base.distance));
+        const ratio = scale/base.scale;
+        x = base.x0 + p.x-base.x + (base.x-base.cx)*(1-ratio);
+        y = base.y0 + p.y-base.y + (base.y-base.cy)*(1-ratio);
+        draw();
+      } else if (scale > 1) {
+        x = base.x0 + e.clientX-base.x;
+        y = base.y0 + e.clientY-base.y;
+        draw();
+      } else if (!multi) {
+        const dy = Math.max(0, e.clientY-base.y);
+        image.style.transform = `translateY(${dy}px) scale(${Math.max(.88,1-dy/1200)})`;
+        viewer.style.background = `rgba(20,25,31,${Math.max(.15,.92-dy/500)})`;
+      }
+    });
+    function end(e) {
+      if (!fingers.delete(e.pointerId)) return;
+      if (fingers.size) return start();
+      viewer.classList.remove("is-dragging");
+      const dx = e.clientX-base.x, dy = e.clientY-base.y;
+      if (!multi && scale === 1 && e.type === "pointerup" &&
+          ((dy > 75 && dy > Math.abs(dx)) || (base.backdrop && Math.hypot(dx,dy) < 8))) {
+        closePhotoViewer();
+        return;
+      }
+      multi = false;
+      if (scale < 1.04) scale = 1;
+      draw();
+    }
+    for (const type of ["pointerup","pointercancel","lostpointercapture"]) viewer.addEventListener(type, end);
   }
 
   function dismissSheetBackdrop(backdrop) {
@@ -3148,7 +3123,10 @@
 
     qsa("#shoppingFilters [data-shopping-filter]").forEach(button => button.addEventListener("click", () => {
       shoppingFilter = button.dataset.shoppingFilter;
-      qsa("#shoppingFilters [data-shopping-filter]").forEach(x => x.classList.toggle("active", x === button));
+      qsa("#shoppingFilters [data-shopping-filter]").forEach(x => {
+        x.classList.toggle("active", x === button);
+        x.setAttribute("aria-pressed", String(x === button));
+      });
       renderShopping();
     }));
 
@@ -3219,7 +3197,6 @@
     $("closeShoppingActions").addEventListener("click", closeSheets);
     $("shoppingActionsSheet").addEventListener("click", event => { if (event.target === $("shoppingActionsSheet")) closeSheets(); });
     $("shoppingEditAction").addEventListener("click", () => openShoppingEditSheet(shopping.find(item => item.id === shoppingActionItemId)));
-    $("shoppingLaterAction").addEventListener("click", () => toggleSaveForLater(shoppingActionItemId));
     $("shoppingDeleteAction").addEventListener("click", () => deleteShopping(shoppingActionItemId));
 
     $("shoppingEditForm").addEventListener("submit", saveShoppingEdit);
@@ -3283,13 +3260,19 @@
 
     qsa("#taskFilters [data-filter]").forEach(button => button.addEventListener("click", () => {
       taskFilter = button.dataset.filter;
-      qsa("#taskFilters [data-filter]").forEach(x => x.classList.toggle("active", x === button));
+      qsa("#taskFilters [data-filter]").forEach(x => {
+        x.classList.toggle("active", x === button);
+        x.setAttribute("aria-pressed", String(x === button));
+      });
       renderTasks();
     }));
 
     qsa("#homePurchaseFilters [data-purchase-filter]").forEach(button => button.addEventListener("click", () => {
       homePurchaseFilter = button.dataset.purchaseFilter;
-      qsa("#homePurchaseFilters [data-purchase-filter]").forEach(x => x.classList.toggle("active", x === button));
+      qsa("#homePurchaseFilters [data-purchase-filter]").forEach(x => {
+        x.classList.toggle("active", x === button);
+        x.setAttribute("aria-pressed", String(x === button));
+      });
       renderHomePurchases();
     }));
 
@@ -3339,7 +3322,6 @@
       $("homePurchaseActionsSheet").classList.add("hidden");
       openHomePurchaseSheet(item);
     });
-    $("homePurchaseLaterAction").addEventListener("click", () => toggleHomePurchaseLater(homePurchaseActionId));
     $("homePurchaseBoughtAction").addEventListener("click", () => toggleHomePurchaseBoughtAction(homePurchaseActionId));
     $("homePurchaseDeleteAction").addEventListener("click", () => deleteHomePurchase(homePurchaseActionId));
 
@@ -3369,7 +3351,6 @@
     $("saveSharedQuoteBtn").addEventListener("click", saveSharedQuote);
     $("sharedQuoteInput").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); saveSharedQuote(); } });
     $("closePhotoViewer").addEventListener("click", closePhotoViewer);
-    $("photoViewer").addEventListener("click", event => { if (event.target === $("photoViewer")) closePhotoViewer(); });
     bindPhotoViewerSwipe();
     bindSwipeSheets();
     $("profileLogoutBtn").addEventListener("click", logout);

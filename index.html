@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.0.9" />
+  <link rel="stylesheet" href="style.css?v=9.0.10" />
 </head>
 <body>
 
@@ -243,11 +243,9 @@
           <div id="shoppingSuggestions" class="shopping-suggestions hidden"></div>
         </div>
 
-        <div class="filter-row four-cols semantic-filters" id="shoppingFilters">
-          <button class="chip status-all active" data-shopping-filter="all"><span data-i18n="common.all">Toutes</span></button>
-          <button class="chip status-active" data-shopping-filter="todo"><span data-i18n="shopping.toBuy">À acheter</span> <span id="shoppingTodoCount">0</span></button>
-          <button class="chip status-later" data-shopping-filter="later"><span data-i18n="shopping.later">Plus tard</span> <span id="shoppingLaterCount">0</span></button>
-          <button class="chip status-done" data-shopping-filter="done"><span data-i18n="shopping.bought">Achetés</span> <span id="shoppingDoneCount">0</span></button>
+        <div class="filter-row two-cols semantic-filters" id="shoppingFilters">
+          <button class="chip status-active active" aria-pressed="true" data-shopping-filter="todo"><span data-i18n="shopping.toBuy">À acheter</span> <span id="shoppingTodoCount">0</span></button>
+          <button class="chip status-done" aria-pressed="false" data-shopping-filter="done"><span data-i18n="shopping.bought">Achetés</span> <span id="shoppingDoneCount">0</span></button>
         </div>
 
         <div class="category-filter-control advanced-category-control">
@@ -270,10 +268,9 @@
           <b>+</b>
         </button>
 
-        <div class="filter-row three-cols semantic-filters" id="taskFilters">
-          <button class="chip status-all" data-filter="all" data-i18n="common.all">Toutes</button>
-          <button class="chip status-active active" data-filter="todo" data-i18n="house.toDo">À faire</button>
-          <button class="chip status-done" data-filter="done" data-i18n="house.done">Faites</button>
+        <div class="filter-row two-cols semantic-filters" id="taskFilters">
+          <button class="chip status-active active" aria-pressed="true" data-filter="todo" data-i18n="house.toDo">À faire</button>
+          <button class="chip status-done" aria-pressed="false" data-filter="done" data-i18n="house.done">Faites</button>
         </div>
 
         <div id="taskList" class="item-list mock-list task-mock-list"></div>
@@ -285,11 +282,9 @@
           <b>+</b>
         </button>
 
-        <div class="filter-row four-cols semantic-filters" id="homePurchaseFilters">
-          <button class="chip status-all active" data-purchase-filter="all"><span data-i18n="common.all">Toutes</span> <span id="homePurchaseAllCount">0</span></button>
-          <button class="chip status-active" data-purchase-filter="todo"><span data-i18n="purchase.toBuy">À acheter</span> <span id="homePurchaseTodoCount">0</span></button>
-          <button class="chip status-later" data-purchase-filter="later"><span data-i18n="purchase.later">Plus tard</span> <span id="homePurchaseLaterCount">0</span></button>
-          <button class="chip status-done" data-purchase-filter="bought"><span data-i18n="purchase.bought">Achetés</span> <span id="homePurchaseBoughtCount">0</span></button>
+        <div class="filter-row two-cols semantic-filters" id="homePurchaseFilters">
+          <button class="chip status-active active" aria-pressed="true" data-purchase-filter="todo"><span data-i18n="purchase.toBuy">À acheter</span> <span id="homePurchaseTodoCount">0</span></button>
+          <button class="chip status-done" aria-pressed="false" data-purchase-filter="bought"><span data-i18n="purchase.bought">Achetés</span> <span id="homePurchaseBoughtCount">0</span></button>
         </div>
 
         <div id="homePurchaseList" class="purchase-card-list"></div>
@@ -382,7 +377,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.0.9</p>
+        <p class="app-version">CASAMI · v9.0.10</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -466,7 +461,7 @@
         <label><span data-i18n="house.assignee">Pour qui ?</span><select id="homePurchaseAssignee"><option value="">N’importe qui</option></select></label>
         <div class="purchase-form-grid">
           <label><span data-i18n="purchase.price">Prix estimé</span><div class="price-input-wrap"><span>€</span><input id="homePurchasePrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" /></div></label>
-          <label><span data-i18n="purchase.status">Statut</span><select id="homePurchaseStatus"><option value="todo" data-i18n="purchase.toBuy">À acheter</option><option value="later" data-i18n="purchase.later">Plus tard</option><option value="bought" data-i18n="purchase.bought">Acheté</option></select></label>
+          <label><span data-i18n="purchase.status">Statut</span><select id="homePurchaseStatus"><option value="todo" data-i18n="purchase.toBuy">À acheter</option><option value="bought" data-i18n="purchase.bought">Acheté</option></select></label>
         </div>
         <div class="purchase-photo-field">
           <span class="field-label" data-i18n="purchase.photo">Photo</span>
@@ -508,7 +503,6 @@
       <div class="sheet-head"><div><p class="eyebrow" data-i18n="purchase.options">Options</p><h3 id="homePurchaseActionName">Achat</h3></div><button id="closeHomePurchaseActions" class="icon-button">×</button></div>
       <div class="action-list">
         <button id="homePurchaseEditAction" class="sheet-action" type="button"><span class="sheet-action-icon">✎</span><span data-i18n="common.edit">Modifier</span></button>
-        <button id="homePurchaseLaterAction" class="sheet-action" type="button"><span class="sheet-action-icon">☆</span><span id="homePurchaseLaterActionText" data-i18n="purchase.saveLater">Enregistrer pour plus tard</span></button>
         <button id="homePurchaseBoughtAction" class="sheet-action" type="button"><span class="sheet-action-icon">✓</span><span id="homePurchaseBoughtActionText" data-i18n="purchase.markBought">Marquer acheté</span></button>
         <button id="homePurchaseDeleteAction" class="sheet-action danger-action" type="button"><span class="sheet-action-icon">×</span><span data-i18n="common.delete">Supprimer</span></button>
       </div>
@@ -522,9 +516,6 @@
       <div class="action-list">
         <button id="shoppingEditAction" class="sheet-action">
           <span class="sheet-action-icon">✎</span><span data-i18n="common.edit">Modifier</span>
-        </button>
-        <button id="shoppingLaterAction" class="sheet-action">
-          <span class="sheet-action-icon">☆</span><span id="shoppingLaterActionText">Enregistrer pour plus tard</span>
         </button>
         <button id="shoppingDeleteAction" class="sheet-action danger-action">
           <span class="sheet-action-icon">×</span><span data-i18n="common.delete">Supprimer</span>
@@ -629,7 +620,7 @@
   <div id="photoViewer" class="photo-viewer hidden" aria-hidden="true">
     <button id="closePhotoViewer" class="photo-viewer-close" type="button" aria-label="Fermer">×</button>
     <img id="photoViewerImage" draggable="false" alt="" />
-    <div class="photo-viewer-hint" data-i18n="purchase.photoCloseHint">Glissez vers le bas pour fermer</div>
+    <div class="photo-viewer-hint" data-i18n="purchase.photoCloseHint">Pincez pour zoomer · Glissez vers le bas pour fermer</div>
   </div>
 
   <div id="shareSheet" class="sheet-backdrop hidden">
@@ -651,6 +642,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.0.9"></script>
+  <script src="app.js?v=9.0.10"></script>
 </body>
 </html>

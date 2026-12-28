@@ -2306,3 +2306,18 @@ html.casami-app-open .shell {
 #sharedHomeQuote { min-width: 0; overflow-wrap: anywhere; }
 #photoViewerImage { user-select: none; -webkit-user-drag: none; }
 #photoViewer.is-dragging img { transition: none; }
+
+/* Two equal tabs across Courses, Maison and Achats. */
+.filter-row.two-cols { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.two-cols .chip { font-size: 13px; min-height: 42px; padding: 9px 5px; }
+.two-cols .status-done { background: var(--lavender-soft); color: #6543B4; }
+.two-cols .status-done.active {
+  background: var(--lavender); color: #fff;
+  box-shadow: 0 5px 12px rgba(138,92,255,.2);
+}
+.purchase-status-badge.status-bought { background: var(--lavender-soft); color: #6543B4; }
+#photoViewer { overflow: hidden; overscroll-behavior: contain; }
+#photoViewerImage { transform-origin: center; touch-action: none; }
+#closePhotoViewer { z-index: 2; background: rgba(35,53,72,.72); }
+.photo-viewer-hint { text-align: center; padding-inline: 14px; pointer-events: none; }
+#photoViewer.zoomed .photo-viewer-hint { visibility: hidden; }

@@ -2728,3 +2728,16 @@ button:focus-visible, a:focus-visible {
 .buy-fields { overscroll-behavior-y:contain; }
 .list-item .item-title { line-height:1.375; }
 .item-menu svg { width:20px; height:20px; display:block; pointer-events:none; }
+
+/* Keep the current forms mounted while the phone is sideways. */
+#portraitNotice { display:none; }
+html.portrait-required, html.portrait-required body { overflow:hidden; }
+.portrait-required body > :not(#portraitNotice) { visibility:hidden !important; }
+.portrait-required #portraitNotice {
+  position:fixed; inset:0; z-index:2147483647;
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  gap:16px; padding:16px; background:var(--surface); color:var(--ink);
+  text-align:center; font-size:18px; font-weight:700; touch-action:none;
+}
+#portraitNotice img { object-fit:contain; border-radius:16px; }
+html:lang(fr) #portraitNotice [lang=en], html:lang(en) #portraitNotice [lang=fr] { display:none; }

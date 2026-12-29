@@ -14,9 +14,14 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.3.1" />
+  <link rel="stylesheet" href="style.css?v=9.3.2" />
 </head>
 <body>
+  <div id="portraitNotice" role="status">
+    <img src="assets/casami-symbol.png" alt="CASAMI" width="56" height="56">
+    <span lang="fr">Remets ton téléphone à la verticale</span>
+    <span lang="en">Turn your phone upright</span>
+  </div>
 
   <div id="casamiSplash" class="casami-splash" aria-hidden="true">
     <div class="casami-splash-blob casami-splash-lavender"></div>
@@ -349,7 +354,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.3.1</p>
+        <p class="app-version">CASAMI · v9.3.2</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -688,6 +693,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.3.1"></script>
+  <script src="app.js?v=9.3.2"></script>
 </body>
 </html>

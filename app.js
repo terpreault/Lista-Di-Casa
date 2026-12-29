@@ -3369,7 +3369,28 @@
       document.addEventListener(type, preventPageScale, {passive:false, capture:true});
     }
     const orientation = window.screen?.orientation;
-    if (!navigator.maxTouchPoints || !orientation?.lock) return;
+    if (!navigator.maxTouchPoints) return;
+    // Use the physical screen, never the keyboard-reduced visual viewport.
+    function syncPortrait() {
+      const {width, height} = window.screen;
+      const phone = Math.min(width, height) <= 600;
+      const landscape = typeof window.orientation === "number"
+        ? Math.abs(window.orientation) === 90
+        : orientation?.type ? orientation.type.startsWith("landscape") : width > height;
+      const blocked = phone && landscape;
+      const root = document.documentElement;
+      if (root.classList.contains("portrait-required") === blocked) return;
+      root.classList.toggle("portrait-required", blocked);
+      if (blocked) document.activeElement?.blur?.();
+      else window.requestAnimationFrame(fitComposer);
+    }
+    syncPortrait();
+    orientation?.addEventListener?.("change", syncPortrait);
+    window.addEventListener("orientationchange", syncPortrait);
+    window.addEventListener("resize", syncPortrait);
+    window.addEventListener("pageshow", syncPortrait);
+    document.addEventListener("visibilitychange", syncPortrait);
+    if (!orientation?.lock) return;
     async function requestPortrait() {
       if (document.hidden) return;
       try { await orientation.lock("portrait-primary"); }

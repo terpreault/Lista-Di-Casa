@@ -2741,3 +2741,34 @@ html.portrait-required, html.portrait-required body { overflow:hidden; }
 }
 #portraitNotice img { object-fit:contain; border-radius:16px; }
 html:lang(fr) #portraitNotice [lang=en], html:lang(en) #portraitNotice [lang=fr] { display:none; }
+
+/* Mode magasin */
+.shop-tools { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:11px; }
+.shop-tools .category-filter-control { min-width:0; margin:0; }
+#shoppingCategoryFilterTriggerLabel { overflow-wrap:anywhere; }
+.store-button, #storeSizes button {
+  display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+  padding:0 12px; border:0; border-radius:14px; font-size:var(--type-body);
+  font-weight:700; color:var(--violet-text); background:var(--lavender-soft);
+}
+#storeSizes, #storeBar, .in-store #shoppingFilters, .in-store .shop-tools,
+.in-store #openShoppingComposer, .in-store #shoppingList .item-menu,
+.in-store #shoppingList .category-menu-button { display:none; }
+.in-store #storeSizes {
+  display:grid; grid-template-columns:1fr repeat(4,minmax(44px,52px)); gap:5px;
+  align-items:center; margin:12px 0; font-size:var(--type-label); color:var(--muted); font-weight:600;
+}
+#storeSizes button { padding:0; background:var(--lavender-faint); }
+#storeSizes button[aria-pressed=true] { background:var(--violet-text); color:white; }
+.in-store #storeBar { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+#storeRemaining { font-size:var(--type-action); padding-left:6px; }
+#exitStore { min-width:106px; background:var(--green); color:var(--ink); }
+.in-store #shoppingList .shopping-category-header { grid-template-columns:1fr; }
+#shoppingPage[data-size=S] { --store-type:16px; --store-box:23px; }
+#shoppingPage[data-size=M] { --store-type:19px; --store-box:27px; }
+#shoppingPage[data-size=L] { --store-type:22px; --store-box:31px; }
+#shoppingPage[data-size=XL] { --store-type:26px; --store-box:35px; }
+.in-store #shoppingList .list-item { padding:calc(var(--store-type) * .4) 12px calc(var(--store-type) * .4) 4px; }
+.in-store #shoppingList .item-title { font-size:var(--store-type); line-height:1.28; font-weight:700; }
+.in-store #shoppingList .badge.quantity { font-size:calc(var(--store-type) * .82); padding:4px 8px; }
+.in-store #shoppingList .check-button span { width:var(--store-box); height:var(--store-box); font-size:calc(var(--store-box) * .68); }

@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.3.2" />
+  <link rel="stylesheet" href="style.css?v=9.4.0" />
 </head>
 <body>
   <div id="portraitNotice" role="status">
@@ -229,11 +229,24 @@
           <button class="chip status-done" aria-pressed="false" data-shopping-filter="done"><span data-i18n="shopping.bought">Achetés</span> <span id="shoppingDoneCount">0</span></button>
         </div>
 
+        <div class="shop-tools">
         <div class="category-filter-control advanced-category-control">
           <select id="shoppingCategoryFilter" class="native-category-select"></select>
           <button id="shoppingCategoryFilterTrigger" class="category-select-trigger filter-trigger" type="button"><span id="shoppingCategoryFilterTriggerLabel">Toutes les catégories</span><span class="category-select-chevron">⌄</span></button>
         </div>
 
+        <button id="enterStore" type="button" class="store-button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 14v6h14v-6M9 10l1-6m5 6-1-6"/></svg>
+          <span data-i18n="store.enter">Magasin</span>
+        </button>
+        </div>
+        <div id="storeSizes" role="group" aria-labelledby="sizeTitle">
+          <span id="sizeTitle" data-i18n="store.size">Taille</span>
+          <button type="button" data-size="S">S</button>
+          <button type="button" data-size="M">M</button>
+          <button type="button" data-size="L">L</button>
+          <button type="button" data-size="XL">XL</button>
+        </div>
         <div id="shoppingList" class="item-list mock-list grouped-shopping-list"></div>
 
         <button id="clearBoughtBtn" class="clear-bought-button">
@@ -354,12 +367,16 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.3.2</p>
+        <p class="app-version">CASAMI · v9.4.0</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
       </div><!-- /app-scroll -->
       <div id="shoppingDock" class="hidden">
+        <div id="storeBar">
+          <strong id="storeRemaining" role="status"></strong>
+          <button type="button" class="store-button" id="exitStore" data-i18n="store.exit">Quitter</button>
+        </div>
         <button id="openShoppingComposer" class="buy-primary" type="button" aria-haspopup="dialog" aria-controls="shoppingComposerSheet" aria-expanded="false"><span aria-hidden="true">＋</span><span id="composerDockLabel">Ajouter un article</span></button>
       </div>
       <nav class="bottom-nav five-tabs">
@@ -693,6 +710,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.3.2"></script>
+  <script src="app.js?v=9.4.0"></script>
 </body>
 </html>

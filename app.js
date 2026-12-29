@@ -112,6 +112,11 @@
       "unit.custom": "Autre…",
       "shopping.addPlaceholder": "Ajouter un article…",
       "shopping.qtyShort": "Qté",
+      "store.enter": "Magasin",
+      "store.title": "Magasin",
+      "store.size": "Taille",
+      "store.exit": "Quitter",
+      "store.empty": "Rien à acheter",
       "shopping.toBuy": "À acheter",
       "shopping.urgentToBuy": "À acheter en priorité",
       "shopping.later": "Plus tard",
@@ -400,6 +405,11 @@
       "unit.custom": "Other…",
       "shopping.addPlaceholder": "Add an item…",
       "shopping.qtyShort": "Qty",
+      "store.enter": "In store",
+      "store.title": "In store",
+      "store.size": "Size",
+      "store.exit": "Exit",
+      "store.empty": "Nothing to buy",
       "shopping.toBuy": "To buy",
       "shopping.urgentToBuy": "Priority shopping",
       "shopping.later": "Later",
@@ -648,6 +658,35 @@
   let houseMode = "tasks";
   let taskFilter = "todo";
   let homePurchaseFilter = "todo";
+  let storeMode = false;
+  const storeCollapsed = new Set();
+
+  function storeSizeKey() {
+    return "casami_store_size_" + (user?.id || "local");
+  }
+
+  function applyStoreSize(size) {
+    const value = ["S","M","L","XL"].includes(size) ? size : "M";
+    $("shoppingPage").dataset.size = value;
+    qsa("#storeSizes [data-size]").forEach(button =>
+      button.setAttribute("aria-pressed", String(button.dataset.size === value)));
+  }
+
+  function setStoreMode(active, focus = true) {
+    storeMode = active;
+    storeCollapsed.clear();
+    $("appView").classList.toggle("in-store", active);
+    if (active) {
+      let size;
+      try { size = localStorage.getItem(storeSizeKey()); } catch {}
+      applyStoreSize(size);
+    }
+    $("pageTitle").textContent = t(active ? "store.title" : "nav.shopping");
+    renderShopping();
+    $("appScroll").scrollTop = 0;
+    if (focus) $(active ? "exitStore" : "enterStore").focus({preventScroll:true});
+  }
+
   let shoppingFilter = "todo";
   let shoppingCategoryFilter = "all";
   let realtimeChannel = null;
@@ -934,10 +973,10 @@
   }
 
   function toggleCategoryCollapsed(key) {
-    const collapsed = getCollapsedCategories();
+    const collapsed = storeMode ? storeCollapsed : getCollapsedCategories();
     if (collapsed.has(key)) collapsed.delete(key);
     else collapsed.add(key);
-    localStorage.setItem(collapsedCategoriesStorageKey(), JSON.stringify([...collapsed]));
+    if (!storeMode) localStorage.setItem(collapsedCategoriesStorageKey(), JSON.stringify([...collapsed]));
     renderShopping();
   }
 
@@ -1069,6 +1108,7 @@
   }
 
   function setView(name) {
+    if (name !== "app" && storeMode) setStoreMode(false, false);
     if (name !== "app") finishSplash();
     const enteringApp = name === "app" && views.app.classList.contains("hidden");
     Object.entries(views).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
@@ -1716,15 +1756,16 @@
 
   function renderShopping() {
     const host = $("shoppingList");
-    const done = shoppingFilter === "done";
+    const done = !storeMode && shoppingFilter === "done";
 
     let shown = shopping.filter(item => !syncingPurchases.has(item.id) && Boolean(item.is_done) === done);
-    if (shoppingCategoryFilter !== "all") shown = shown.filter(item => (item.category || "other") === shoppingCategoryFilter);
+    if (!storeMode && shoppingCategoryFilter !== "all") shown = shown.filter(item => (item.category || "other") === shoppingCategoryFilter);
 
+    if (storeMode) $("storeRemaining").textContent = shown.length + " " + t("shopping.toBuy").toLowerCase();
     $("clearBoughtBtn").classList.toggle("hidden", !done || !shown.length);
     $("clearBoughtLabel").textContent = t("batch.label").replace("{n}", shown.length);
     if (!shown.length) {
-      host.innerHTML = `<div class="empty-state">${shopping.length ? t("shopping.emptyView") : t("shopping.empty")}</div>`;
+      host.innerHTML = `<div class="empty-state">${storeMode ? t("store.empty") : shopping.length ? t("shopping.emptyView") : t("shopping.empty")}</div>`;
       return;
     }
 
@@ -1755,7 +1796,7 @@
           <button class="check-button ${checked ? "checked" : ""}" data-shopping-toggle="${item.id}" role="checkbox" aria-checked="${!!checked}" aria-label="${currentLang === "uk" ? "Bought" : "Acheté"} · ${esc(item.name)}"><span aria-hidden="true">${checked ? "✓" : ""}</span></button>
           <div class="item-content">
             <div class="item-title">${esc(item.name)}</div>
-            <div class="item-meta">${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}${showCategory && shoppingCategoryFilter === "all" ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}</div>
+            <div class="item-meta">${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}${showCategory && (storeMode || shoppingCategoryFilter === "all") ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}</div>
           </div>
           ${item.quantity ? `<span class="badge quantity">${esc(displayMeasure(item.quantity))}</span>` : ""}
           <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))} · ${esc(item.name)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
@@ -1773,7 +1814,7 @@
       </section>
     ` : "";
 
-    const collapsed = getCollapsedCategories();
+    const collapsed = storeMode ? storeCollapsed : getCollapsedCategories();
     const categorySections = [...groups.entries()].map(([key, items]) => {
       const meta = categoryMeta(key);
       const isCollapsed = collapsed.has(key);
@@ -2011,6 +2052,7 @@
   function showPage(page, rerender = true) {
     const nextPage = page || "home";
     const pageChanged = currentPage !== nextPage;
+    if (storeMode && nextPage !== "shopping") setStoreMode(false, false);
     currentPage = nextPage;
     const entry = composerPages[nextPage];
     $("shoppingDock").classList.toggle("hidden", !entry);
@@ -2020,7 +2062,7 @@
     }
     const labels = {
       home: "CASAMI",
-      shopping: t("nav.shopping"),
+      shopping: t(storeMode ? "store.title" : "nav.shopping"),
       house: t("nav.house"),
       purchases: t("nav.purchases"),
       profile: t("nav.profile")
@@ -3752,6 +3794,12 @@
     }));
 
     $("shoppingCategoryTrigger").addEventListener("click", () => openCategoryPicker("new"));
+    $("enterStore").addEventListener("click", () => setStoreMode(true));
+    $("exitStore").addEventListener("click", () => setStoreMode(false));
+    qsa("#storeSizes [data-size]").forEach(button => button.addEventListener("click", () => {
+      applyStoreSize(button.dataset.size);
+      try { localStorage.setItem(storeSizeKey(), button.dataset.size); } catch {}
+    }));
     $("shoppingCategoryFilterTrigger").addEventListener("click", () => openCategoryPicker("filter"));
     $("shoppingEditCategoryTrigger").addEventListener("click", () => openCategoryPicker("edit"));
     $("shoppingCategory").addEventListener("change", event => {

@@ -228,7 +228,7 @@ input:focus, select:focus { border-color: rgba(121,105,234,.65); box-shadow: 0 0
 
 
 /* V3 — bilingual UI, shopping memory and mobile interaction */
-html, body, button, input, select { touch-action: manipulation; }
+html, body, button, input, select, textarea { touch-action: pan-x pan-y; }
 body { overscroll-behavior: none; }
 
 .language-switch {
@@ -2386,7 +2386,7 @@ html.casami-app-open .shell {
 .step-qty button { background: transparent; }
 .step-qty input { background: white; border-radius: 10px; height: 38px; }
 .buy-buttons { border-top: 0; padding-top: 4px; }
-#shoppingComposerSheet .buy-buttons { display: grid; gap: 8px; grid-template-columns: 1fr 1.18fr; }
+#shoppingComposerSheet .buy-buttons { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); }
 #addShoppingMore { border-radius: 15px; background: var(--lavender-soft); color: #623BC0; line-height: 1.2; padding: 6px 9px; }
 #addShoppingBtn { min-height: 49px; box-shadow: none; }
 #shoppingComposerSheet.keyboard-up .sheet-head { margin-bottom: 4px; }
@@ -2515,14 +2515,14 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 #shoppingCategoryTrigger {
   align-self: end; height: var(--field-size); border-radius: var(--control-radius);
 }
-.buy-primary, .primary, .task-composer-row {
+.buy-primary, #addShoppingMore, .primary, .task-composer-row {
   font-size: var(--type-action); font-weight: 700;
   line-height: 1.3; min-height: var(--action-size); border-radius: var(--control-radius);
 }
 .primary, .secondary, .task-composer-row { padding-block: 10px; }
 .task-composer-row { padding-block: 4px; }
 #addShoppingBtn, #openShoppingComposer { min-height: var(--action-size); border-radius: var(--control-radius); }
-.secondary, .sheet-action, #addShoppingMore, .profile-security-button,
+.secondary, .sheet-action, .profile-security-button,
 .profile-logout, .danger-link, #deleteDialog button {
   font-size: var(--type-body); font-weight: 600;
   line-height: 1.3; border-radius: var(--control-radius);
@@ -2586,14 +2586,14 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 
 /* The iOS keyboard toolbar can show the area below the visual viewport.
    Keep the app in place and paint that area without resizing the results. */
-body:has(:is(#shoppingHistorySheet, #historyEditSheet):not(.hidden)) .app-scroll {
+body:has(:is(#shoppingHistorySheet, #historyEditSheet, #shoppingComposerSheet, #taskSheet, #homePurchaseSheet):not(.hidden)) .app-scroll {
   overflow: hidden;
   overscroll-behavior: none;
 }
-body:has(:is(#shoppingHistorySheet, #historyEditSheet).keyboard-up:not(.hidden)) #appView {
+body:has(:is(#shoppingHistorySheet, #historyEditSheet, #shoppingComposerSheet, #taskSheet, #homePurchaseSheet).keyboard-up:not(.hidden)) #appView {
   visibility: hidden;
 }
-:is(#shoppingHistorySheet, #historyEditSheet).keyboard-up::after {
+:is(#shoppingHistorySheet, #historyEditSheet, #shoppingComposerSheet, #taskSheet, #homePurchaseSheet).keyboard-up::after {
   content: "";
   position: absolute;
   inset: calc(100% - 1px) 0 auto;
@@ -2719,3 +2719,12 @@ button:focus-visible, a:focus-visible {
   .header-center h2 { letter-spacing:-.03em; }
   .app-header-actions .header-side-button { min-height:44px; }
 }
+
+#shoppingComposerSheet .buy-buttons > button {
+  display:flex; align-items:center; justify-content:center;
+  font-family:inherit; letter-spacing:normal; padding:4px;
+  white-space:normal; height:auto; text-align:center;
+}
+.buy-fields { overscroll-behavior-y:contain; }
+.list-item .item-title { line-height:1.375; }
+.item-menu svg { width:20px; height:20px; display:block; pointer-events:none; }

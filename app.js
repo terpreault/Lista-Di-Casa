@@ -1755,13 +1755,10 @@
           <button class="check-button ${checked ? "checked" : ""}" data-shopping-toggle="${item.id}" role="checkbox" aria-checked="${!!checked}" aria-label="${currentLang === "uk" ? "Bought" : "Acheté"} · ${esc(item.name)}"><span aria-hidden="true">${checked ? "✓" : ""}</span></button>
           <div class="item-content">
             <div class="item-title">${esc(item.name)}</div>
-            <div class="item-meta">
-              ${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}
-              ${showCategory && shoppingCategoryFilter === "all" ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}
-            </div>
+            <div class="item-meta">${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}${showCategory && shoppingCategoryFilter === "all" ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}</div>
           </div>
           ${item.quantity ? `<span class="badge quantity">${esc(displayMeasure(item.quantity))}</span>` : ""}
-          <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))} · ${esc(item.name)}">⋮</button>
+          <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))} · ${esc(item.name)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
         </div>
       `;
     };
@@ -1826,7 +1823,7 @@
             <span class="badge person">${esc(task.assignee ? memberName(task.assignee) : t("common.anyone"))}</span>
           </div>
         </div>
-        <button class="item-menu" data-task-edit="${task.id}" aria-label="${esc(t("common.edit"))} · ${esc(task.title)}">•••</button>
+        <button class="item-menu" data-task-edit="${task.id}" aria-label="${esc(t("common.edit"))} · ${esc(task.title)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       </div>
     `).join("");
   }
@@ -3067,7 +3064,7 @@
           </div>
           <div class="purchase-product-actions">
             ${link ? `<a class="purchase-link-button" href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t("purchase.linkOpen"))}">↗</a>` : ""}
-            <button class="item-menu" data-home-purchase-menu="${item.id}" aria-label="${esc(t("purchase.options"))} · ${esc(item.title)}">⋮</button>
+            <button class="item-menu" data-home-purchase-menu="${item.id}" aria-label="${esc(t("purchase.options"))} · ${esc(item.title)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
           </div>
         </article>
       `;
@@ -3361,10 +3358,32 @@
 
   let resetPhotoGesture = () => {};
 
+  function bindMobileViewport() {
+    // Preserve native scrolling, fast repeated taps and the photo viewer's own zoom.
+    function preventPageScale(event) {
+      if (!event.cancelable || event.target?.closest?.("#photoViewer")) return;
+      if (event.type === "touchmove" && event.touches.length < 2) return;
+      event.preventDefault();
+    }
+    for (const type of ["gesturestart", "gesturechange", "touchmove"]) {
+      document.addEventListener(type, preventPageScale, {passive:false, capture:true});
+    }
+    const orientation = window.screen?.orientation;
+    if (!navigator.maxTouchPoints || !orientation?.lock) return;
+    async function requestPortrait() {
+      if (document.hidden) return;
+      try { await orientation.lock("portrait-primary"); }
+      catch { /* Some browsers only allow locks in installed or fullscreen apps. */ }
+    }
+    requestPortrait();
+    document.addEventListener("visibilitychange", requestPortrait);
+    document.addEventListener("fullscreenchange", requestPortrait);
+  }
+
   function bindPhotoViewerSwipe() {
     const viewer = $("photoViewer");
     const image = $("photoViewerImage");
-    // Only the photo viewer owns the pinch gesture. Other pages can use browser zoom.
+    // The viewer implements its own pinch and pan gestures.
     for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
       viewer.addEventListener(type, event => event.preventDefault(), { passive:false });
     }
@@ -3941,6 +3960,7 @@
     $("saveSharedQuoteBtn").addEventListener("click", saveSharedQuote);
     $("sharedQuoteInput").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); saveSharedQuote(); } });
     $("closePhotoViewer").addEventListener("click", closePhotoViewer);
+    bindMobileViewport();
     bindPhotoViewerSwipe();
     bindSwipeSheets();
     bindPageSwipes();

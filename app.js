@@ -249,6 +249,22 @@
       "toast.shoppingDeleted": "{name} supprimé.",
       "toast.itemDeleted": "Article supprimé.",
       "toast.boughtCleared": "Articles achetés effacés.",
+      "article.deleteConfirm": "Supprimer « {name} » ?",
+      "article.deleteDetail": "L’article sera retiré des courses. Les articles mémorisés seront conservés.",
+      "task.deleteConfirm": "Supprimer la tâche « {name} » ?",
+      "task.deleteDetail": "Cette tâche sera supprimée pour tout le foyer.",
+      "purchase.deleteConfirm": "Supprimer l’achat « {name} » ?",
+      "purchase.deleteDetail": "L’achat et sa photo éventuelle seront supprimés définitivement.",
+      "batch.deleteConfirm": "Effacer {name} ?",
+      "batch.single": "1 article acheté",
+      "batch.plural": "{n} articles achetés",
+      "batch.deleteDetail": "Les articles à acheter et les articles mémorisés seront conservés.",
+      "batch.label": "Effacer les articles achetés ({n})",
+      "batch.scope": "Catégorie",
+      "batch.partial": "Suppression partielle ou liste modifiée. Vérifie les articles restants.",
+      "purchase.creatorOnly": "Seule la personne qui a créé cet achat peut le rendre privé.",
+      "purchase.photoPartial": "Photo retirée, mais suppression de l’achat non confirmée.",
+
       "toast.purchaseAdded": "{name} ajouté aux achats !",
       "toast.purchaseBought": "{name} acheté !",
       "toast.purchaseDeleted": "Achat supprimé.",
@@ -521,6 +537,22 @@
       "toast.shoppingDeleted": "{name} deleted.",
       "toast.itemDeleted": "Item deleted.",
       "toast.boughtCleared": "Bought items cleared.",
+      "article.deleteConfirm": "Delete “{name}”?",
+      "article.deleteDetail": "This will remove the item from the shopping list. Remembered items will be kept.",
+      "task.deleteConfirm": "Delete the task “{name}”?",
+      "task.deleteDetail": "This task will be deleted for everyone in the household.",
+      "purchase.deleteConfirm": "Delete the purchase “{name}”?",
+      "purchase.deleteDetail": "This permanently deletes the purchase and any attached photo.",
+      "batch.deleteConfirm": "Clear {name}?",
+      "batch.single": "1 bought item",
+      "batch.plural": "{n} bought items",
+      "batch.deleteDetail": "Items still to buy and remembered items will be kept.",
+      "batch.label": "Clear bought items ({n})",
+      "batch.scope": "Category",
+      "batch.partial": "Some items may remain. Check the updated list.",
+      "purchase.creatorOnly": "Only the person who added this purchase can make it private.",
+      "purchase.photoPartial": "Photo removed, but purchase deletion was not confirmed.",
+
       "toast.purchaseAdded": "{name} added to purchases!",
       "toast.purchaseBought": "{name} bought!",
       "toast.purchaseDeleted": "Purchase deleted.",
@@ -1184,6 +1216,7 @@
     supabase.auth.onAuthStateChange((event, session) => {
       const previousUserId = user?.id || null;
       const nextUser = session?.user || null;
+      if (previousUserId && previousUserId !== nextUser?.id) resetAccountView();
       user = nextUser;
 
       if (event === "PASSWORD_RECOVERY") {
@@ -1212,7 +1245,37 @@
     await routeForUser();
   }
 
+  let routeVersion = 0, loadVersion = 0, viewedPurchase = null;
+  function resetAccountView() {
+    ++routeVersion;
+    ++loadVersion;
+    cleanupRealtime();
+    if ($("deleteDialog").open) $("deleteDialog").close("cancel");
+    closeSheets();
+    closePhotoViewer();
+    clearHomePurchasePreviewObjectUrl();
+    for (const timers of [pendingPurchaseTimers, pendingHomePurchaseTimers]) {
+      timers.forEach(timer => clearTimeout(timer));
+      timers.clear();
+    }
+    for (const set of [pendingPurchases, pendingHomePurchases, syncingPurchases]) set.clear();
+    homePurchasePhotoFile = homePurchaseActionId = homePurchaseEditingPhotoPath = null;
+    homePurchaseRemovePhoto = false;
+    homePurchasePhotoUrls.clear();
+    household = pendingStyle = quoteDraftOwner = null;
+    members = []; shopping = []; shoppingHistory = []; shoppingCategories = []; tasks = []; homePurchases = [];
+    $("appView").querySelectorAll("input,textarea").forEach(field => {field.value = "";});
+    qsa(".sheet-backdrop form").forEach(form => form.reset());
+    $("toast").classList.remove("show");
+    for (const id of ["homePurchaseList","homePurchasePhotoPreview","homePurchaseActionName","recentList",
+        "priorityList","shoppingList","taskList","membersList","shoppingSuggestions","deleteQuestion","deleteDetail","toast"]) {
+      $(id).textContent = "";
+    }
+    setView("auth");
+  }
+
   async function routeForUser() {
+    const route = ++routeVersion;
     cleanupRealtime();
 
     if (passwordRecoveryMode) {
@@ -1242,6 +1305,7 @@
       .eq("user_id", user.id)
       .limit(1);
 
+    if (route !== routeVersion) return;
     if (error) {
       console.error(error);
       showToast(t("toast.loadHomeError"), "warning");
@@ -1256,8 +1320,10 @@
     }
 
     household = membership.households;
+    renderAll();
     setView("app");
     await loadAll();
+    if (route !== routeVersion || !user || !household) return;
     subscribeRealtime();
     showPage("home");
   }
@@ -1281,7 +1347,9 @@
   }
 
   async function loadAll() {
-    if (!supabase || !household) return;
+    if (!supabase || !household || !user) return;
+    const owner = user.id, home = household.id, version = ++loadVersion;
+    const current = () => version === loadVersion && owner === user?.id && home === household?.id;
 
     const [householdRes, membersRes, shoppingRes, tasksRes, historyRes, categoriesRes, homePurchasesRes] = await Promise.all([
       supabase
@@ -1316,6 +1384,7 @@
         .order("created_at", { ascending: false })
     ]);
 
+    if (!current()) return;
     if (householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error) {
       console.error(householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error);
       showToast(t("toast.syncError"), "warning");
@@ -1333,9 +1402,28 @@
     tasks = tasksRes.data || [];
     shoppingHistory = historyRes.data || [];
     shoppingCategories = categoriesRes.data || [];
-    homePurchases = homePurchasesRes.data || [];
-    await refreshHomePurchasePhotoUrls();
+    homePurchases = visiblePurchases(homePurchasesRes.data || [], home, owner);
+    const visible = id => homePurchases.some(row => row.id === id);
+    if (viewedPurchase && !visible(viewedPurchase)) closePhotoViewer();
+    if (homePurchaseActionId && !visible(homePurchaseActionId)) {
+      $("homePurchaseActionsSheet").classList.add("hidden");
+      $("homePurchaseActionName").textContent = "";
+      homePurchaseActionId = null;
+    }
+    if ($("homePurchaseId").value && !visible($("homePurchaseId").value)) {
+      $("homePurchaseSheet").classList.add("hidden");
+      $("homePurchaseForm").reset();
+      $("homePurchasePhotoPreview").textContent = "";
+      clearHomePurchasePreviewObjectUrl();
+      homePurchasePhotoFile = null;
+    }
+    homePurchasePhotoUrls = new Map(homePurchases.filter(row => row.photo_path && homePurchasePhotoUrls.has(row.id))
+      .map(row => [row.id, homePurchasePhotoUrls.get(row.id)]));
     renderAll();
+    const urls = await refreshHomePurchasePhotoUrls();
+    if (!current()) return;
+    homePurchasePhotoUrls = urls;
+    renderHomePurchases();
   }
 
   function subscribeRealtime() {
@@ -1390,16 +1478,22 @@
     element.classList.toggle("hidden", !count);
   }
 
+  // Defence in depth. Database and Storage access still require Supabase policies.
+  function visiblePurchases(rows, home, owner) {
+    return rows.filter(row => row.household_id === home &&
+      (row.is_private === false || (row.is_private === true && row.created_by === owner)));
+  }
+
   async function refreshHomePurchasePhotoUrls() {
-    homePurchasePhotoUrls = new Map();
-    if (!supabase) return;
+    const urls = new Map();
     const items = homePurchases.filter(item => item.photo_path);
     await Promise.all(items.map(async item => {
       const { data, error } = await supabase.storage
         .from("home-purchases")
         .createSignedUrl(item.photo_path, 60 * 60 * 12);
-      if (!error && data?.signedUrl) homePurchasePhotoUrls.set(item.id, data.signedUrl);
+      if (!error && data?.signedUrl) urls.set(item.id, data.signedUrl);
     }));
+    return urls;
   }
 
   function clearHomePurchasePreviewObjectUrl() {
@@ -1560,10 +1654,12 @@
   function renderShopping() {
     const host = $("shoppingList");
     const done = shoppingFilter === "done";
-    $("clearBoughtBtn").classList.toggle("hidden", !done || !shopping.some(item => item.is_done));
+
     let shown = shopping.filter(item => !syncingPurchases.has(item.id) && Boolean(item.is_done) === done);
     if (shoppingCategoryFilter !== "all") shown = shown.filter(item => (item.category || "other") === shoppingCategoryFilter);
 
+    $("clearBoughtBtn").classList.toggle("hidden", !done || !shown.length);
+    $("clearBoughtLabel").textContent = t("batch.label").replace("{n}", shown.length);
     if (!shown.length) {
       host.innerHTML = `<div class="empty-state">${shopping.length ? t("shopping.emptyView") : t("shopping.empty")}</div>`;
       return;
@@ -2158,11 +2254,11 @@
     finishCategoryManagement();
   }
 
-  function confirmDeletion(kind, name) {
+  function confirmDeletion(kind, name, detail = t(kind + ".deleteDetail")) {
     const dialog = $("deleteDialog");
     if (dialog.open) return Promise.resolve(false);
     $("deleteQuestion").textContent = t(kind + ".deleteConfirm").replace("{name}", () => name);
-    $("deleteDetail").textContent = t(kind + ".deleteDetail");
+    $("deleteDetail").textContent = detail;
     $("deleteCancel").textContent = t("common.cancel");
     $("deleteAccept").textContent = t("common.delete");
     $("toast").classList.remove("show");
@@ -2632,15 +2728,23 @@
     pendingPurchaseTimers.set(id, timer);
   }
 
+  async function confirmRow(kind, title) {
+    const home = household?.id, owner = user?.id;
+    return !!home && !!owner && await confirmDeletion(kind, title) &&
+      home === household?.id && owner === user?.id;
+  }
+
   async function deleteShopping(id) {
     const item = shopping.find(row => row.id === id);
+    if (!item || !await confirmRow("article", item.name)) return;
     if (pendingPurchases.has(id)) {
       clearTimeout(pendingPurchaseTimers.get(id));
       pendingPurchases.delete(id);
       pendingPurchaseTimers.delete(id);
     }
-    const { error } = await supabase.from("shopping_items").delete().eq("id", id);
-    if (error) return showToast(t("toast.deleteError"), "warning");
+    const { data, error } = await supabase.from("shopping_items").delete()
+      .eq("household_id", household.id).eq("id", id).eq("name", item.name).eq("is_done", item.is_done).select("id");
+    if (error || !data?.length) return showToast(t("toast.deleteError"), "warning");
     shoppingActionItemId = null;
     closeSheets();
     showActionFeedback(item ? "toast.shoppingDeleted" : "toast.itemDeleted", item?.name, "deletion");
@@ -2681,15 +2785,43 @@
     });
   }
 
+  let clearingBought = false;
   async function clearBought() {
-    if (!shopping.some(item => item.is_done)) return showToast(t("toast.noBought"), "warning");
-    const { error } = await supabase.from("shopping_items")
-      .delete()
-      .eq("household_id", household.id)
-      .eq("is_done", true);
-    if (error) return showToast(t("toast.deleteError"), "warning");
-    showToast(t("toast.boughtCleared"), "deletion");
-    await loadAll();
+    if (clearingBought || shoppingFilter !== "done" || !household || !user) return;
+    const home = household.id, owner = user.id, filter = shoppingCategoryFilter;
+    const ids = shopping.filter(row => row.is_done && !syncingPurchases.has(row.id) &&
+      (filter === "all" || (row.category || "other") === filter)).map(row => row.id);
+    if (!ids.length) return showToast(t("toast.noBought"), "warning");
+    const count = t(ids.length === 1 ? "batch.single" : "batch.plural").replace("{n}", ids.length);
+    const scope = filter === "all" ? t("shopping.allCategories") : t("batch.scope") + " · " + categoryDisplay(filter);
+    const current = () => home === household?.id && owner === user?.id;
+    const button = $("clearBoughtBtn");
+    clearingBought = true;
+    try {
+      if (!await confirmDeletion("batch", count, scope + " — " + t("batch.deleteDetail")) ||
+          !current() || shoppingFilter !== "done" || shoppingCategoryFilter !== filter) return;
+      button.disabled = true;
+      let removed = 0;
+      // Keep requests small, and only delete confirmed IDs still matching the selected scope.
+      for (let i = 0; i < ids.length; i += 50) {
+        if (!current()) return;
+        let query = supabase.from("shopping_items").delete().eq("household_id", home)
+          .eq("is_done", true).in("id", ids.slice(i, i + 50));
+        if (filter !== "all") query = query.eq("category", filter);
+        const {data, error} = await query.select("id");
+        if (error || !data) break;
+        removed += data.length;
+      }
+      if (!current()) return;
+      showToast(t(removed === ids.length ? "toast.boughtCleared" : "batch.partial"),
+        removed === ids.length ? "deletion" : "warning");
+      await loadAll();
+    } catch {
+      if (current()) { showToast(t("batch.partial"), "warning"); await loadAll(); }
+    } finally {
+      clearingBought = false;
+      button.disabled = false;
+    }
   }
 
   function setHouseMode(mode) {
@@ -2779,6 +2911,13 @@
     $("homePurchaseUrl").value = item?.url || "";
     $("homePurchaseUrgentToggle").checked = !!item?.is_urgent;
     $("homePurchasePrivateToggle").checked = !!item?.is_private;
+    const own = !item || item.created_by === user?.id;
+    $("homePurchasePrivateToggle").disabled = !own;
+    const hint = $("homePurchasePrivateToggle").closest?.("label")?.querySelector("small");
+    if (hint) {
+      hint.dataset.i18n = own ? "purchase.privateHelp" : "purchase.creatorOnly";
+      hint.textContent = t(hint.dataset.i18n);
+    }
     if (item?.is_private) {
       $("homePurchaseAssignee").value = user.id;
       $("homePurchaseAssignee").disabled = true;
@@ -2814,6 +2953,8 @@
     const priceValue = $("homePurchasePrice").value.trim();
     const status = $("homePurchaseStatus").value || "todo";
     const isPrivate = $("homePurchasePrivateToggle").checked;
+    if (id && isPrivate && !homePurchases.some(row => row.id === id && row.created_by === user.id))
+      return showToast(t("purchase.creatorOnly"), "warning");
     const payload = {
       household_id: household.id,
       title,
@@ -2952,19 +3093,29 @@
   }
 
   async function deleteHomePurchase(id) {
-    if (!id) return;
+    const item = homePurchases.find(row => row.id === id);
+    if (!item || !await confirmRow("purchase", item.title)) return;
+    const home = household.id, owner = user.id;
+    if (!homePurchases.some(row => row.id === id && row.title === item.title && row.photo_path === item.photo_path))
+      return showToast(t("batch.partial"), "warning");
     if (pendingHomePurchases.has(id)) {
       clearTimeout(pendingHomePurchaseTimers.get(id));
       pendingHomePurchaseTimers.delete(id);
       pendingHomePurchases.delete(id);
     }
-    const item = homePurchases.find(row => row.id === id);
-    if (item?.photo_path) {
-      const { error: photoDeleteError } = await supabase.storage.from("home-purchases").remove([item.photo_path]);
-      if (photoDeleteError) console.warn(photoDeleteError);
+    // Storage policy requires the purchase to exist while its photo is removed.
+    if (item.photo_path) {
+      if (!item.photo_path.startsWith(home + "/" + id + "/")) return showToast(t("toast.deleteError"), "warning");
+      const { error: photoError } = await supabase.storage.from("home-purchases").remove([item.photo_path]);
+      if (photoError) return showToast(t("toast.deleteError"), "warning");
     }
-    const { error } = await supabase.from("home_purchases").delete().eq("id", id);
-    if (error) return showToast(t("toast.deleteError"), "warning");
+    if (household?.id !== home || user?.id !== owner) return;
+    let query = supabase.from("home_purchases").delete().eq("household_id", home)
+      .eq("id", id).eq("title", item.title);
+    query = item.photo_path ? query.eq("photo_path", item.photo_path) : query.is("photo_path", null);
+    const { data, error } = await query.select("id");
+    if (error || !data?.length) return showToast(t(item.photo_path ? "purchase.photoPartial" : "toast.deleteError"), "warning");
+
     homePurchaseActionId = null;
     closeSheets();
     showToast(t("toast.purchaseDeleted"), "deletion");
@@ -3038,12 +3189,14 @@
   function openPhotoViewer(itemId) {
     const url = homePurchasePhotoUrls.get(itemId);
     if (!url) return;
+    viewedPurchase = itemId;
     $("photoViewerImage").src = url;
     $("photoViewer").classList.remove("hidden");
     $("photoViewer").setAttribute("aria-hidden", "false");
   }
 
   function closePhotoViewer() {
+    viewedPurchase = null;
     $("photoViewer").classList.add("hidden");
     $("photoViewer").setAttribute("aria-hidden", "true");
     resetPhotoGesture();
@@ -3268,9 +3421,11 @@
 
   async function deleteTask() {
     const id = $("taskId").value;
-    if (!id) return;
-    const { error } = await supabase.from("house_tasks").delete().eq("id", id);
-    if (error) return showToast(t("toast.deleteError"), "warning");
+    const task = tasks.find(row => row.id === id);
+    if (!task || !await confirmRow("task", task.title)) return;
+    const { data, error } = await supabase.from("house_tasks").delete()
+      .eq("household_id", household.id).eq("id", id).eq("title", task.title).select("id");
+    if (error || !data?.length) return showToast(t("toast.deleteError"), "warning");
     closeSheets();
     showToast(t("toast.taskDeleted"), "deletion");
     await loadAll();

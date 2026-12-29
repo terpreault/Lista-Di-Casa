@@ -141,7 +141,7 @@
       "history.duplicate": "« {name} » est déjà mémorisé.",
       "history.updated": "{name} mis à jour.",
       "history.deleted": "{name} retiré des articles mémorisés.",
-      "history.help": "Ces modifications concernent les prochaines courses, pas la liste actuelle.",
+      "history.help": "Touche un article pour préparer son ajout aux courses.",
       "history.close": "Fermer",
       "shopping.category": "Catégorie",
       "shopping.categories": "Catégories",
@@ -429,7 +429,7 @@
       "history.duplicate": "“{name}” is already remembered.",
       "history.updated": "{name} updated.",
       "history.deleted": "{name} removed from remembered items.",
-      "history.help": "Edit suggestions for future shopping without changing the current list.",
+      "history.help": "Tap an item to prepare it for your shopping list.",
       "history.close": "Close",
       "shopping.category": "Category",
       "shopping.categories": "Categories",
@@ -782,8 +782,9 @@
   function fitComposer() {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    for (const entry of Object.values(composerPages)) {
-      const sheet = $(entry.sheet);
+    const sheets = Object.values(composerPages).map(entry => entry.sheet);
+    for (const id of [...sheets, "shoppingHistorySheet", "historyEditSheet"]) {
+      const sheet = $(id);
       if (sheet.classList.contains("hidden")) continue;
       sheet.style.top = viewport.offsetTop + "px";
       sheet.style.height = viewport.height + "px";
@@ -1085,7 +1086,7 @@
     let lastTouchEnd = 0;
     document.addEventListener("touchend", event => {
       const now = Date.now();
-      if (event.target.closest?.("#shoppingComposerSheet, #shoppingDock, .measure")) return;
+      if (event.target.closest?.("#shoppingComposerSheet, #shoppingDock, #shoppingHistorySheet, #historyEditSheet, .measure")) return;
       if (now - lastTouchEnd <= 300) event.preventDefault();
       lastTouchEnd = now;
     }, { passive: false });
@@ -2392,11 +2393,18 @@
   function renderShoppingHistoryManager() {
     const host = $("shoppingHistoryList");
     const query = normaliseItemName($("shoppingHistorySearch").value);
-    const matches = shoppingHistory.filter(item => !query ||
-      normaliseItemName(item.display_name).includes(query))
-      .sort((a, b) => a.display_name.localeCompare(b.display_name,
-        currentLang === "uk" ? "en-GB" : "fr-FR", { sensitivity: "base", numeric: true }) ||
-        String(a.id).localeCompare(String(b.id)));
+    const previousTop = host.scrollTop;
+    const collator = new Intl.Collator(currentLang === "uk" ? "en-GB" : "fr-FR", { sensitivity:"base", numeric:true });
+    // Match emoji-prefixed names and put Tortellini before Aceto when typing "to".
+    const matches = shoppingHistory.map(item => {
+      const name = normaliseItemName(item.display_name);
+      const plain = name.replace(/^[^\p{L}\p{N}]+/u, "") || name;
+      return { item, plain, rank: plain === query ? 0 : plain.startsWith(query) ? 1 :
+        plain.split(" ").some(word => word.startsWith(query)) ? 2 : name.includes(query) ? 3 : 4 };
+    }).filter(row => row.rank < 4)
+      .sort((a,b) => a.rank - b.rank || collator.compare(a.plain,b.plain) ||
+        String(a.item.id).localeCompare(String(b.item.id))).map(row => row.item);
+    $("historyResultsCount").textContent = matches.length;
     if (!matches.length) {
       host.innerHTML = `<div class="empty-state">${esc(t(shoppingHistory.length ? "history.noResults" : "shopping.noneHistory"))}</div>`;
       return;
@@ -2417,6 +2425,7 @@
         <button class="history-library-action history-library-delete" type="button" data-history-delete="${esc(item.id)}" aria-label="${label("history.deleteName")}" title="${label("history.deleteName")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/><path d="M10 11v5M14 11v5"/></svg></button>
       </div>`;
     }).join("");
+    host.scrollTop = previousTop;
   }
 
   function updateShoppingHistoryUI() {
@@ -2424,24 +2433,48 @@
     if (!$("shoppingHistorySheet").classList.contains("hidden")) renderShoppingHistoryManager();
   }
 
-  function openShoppingHistoryManager() {
+  let historyListTop = 0;
+  let historyFromComposer = false;
+  function openShoppingHistoryManager(fromComposer = false) {
     if (!household) return;
     $("shoppingName").blur();
     $("shoppingSuggestions").classList.add("hidden");
-    $("shoppingHistorySearch").value = "";
+    historyFromComposer = fromComposer === true;
+    if (historyFromComposer) closeShoppingComposer();
+    $("shoppingHistorySearch").value = historyFromComposer ? $("shoppingName").value.trim() : "";
     $("shoppingHistorySheet").classList.remove("hidden");
+    fitComposer();
     renderShoppingHistoryManager();
     $("shoppingHistoryList").scrollTop = 0;
+  }
+
+  function showRememberedComposer() {
+    $("shoppingComposerSheet").classList.remove("hidden");
+    $("openShoppingComposer").setAttribute("aria-expanded", "true");
+    fitComposer();
+  }
+
+  function useRememberedItem(id) {
+    if (!shoppingHistory.some(row => row.id === id)) return;
+    historyFromComposer = false;
+    closeShoppingHistoryManager();
+    showPage("shopping", false);
+    chooseShoppingHistory(id);
+    showRememberedComposer();
+    $("shoppingComposerSheet").querySelector(".buy-fields").scrollTop = 0;
   }
 
   function closeShoppingHistoryManager() {
     $("shoppingHistorySearch").blur();
     $("shoppingHistorySheet").classList.add("hidden");
+    if (historyFromComposer) showRememberedComposer();
+    historyFromComposer = false;
   }
 
   function openHistoryEditor(id) {
     const item = shoppingHistory.find(row => row.id === id);
     if (!item || historyWriteInFlight) return;
+    historyListTop = $("shoppingHistoryList").scrollTop;
     $("shoppingHistorySearch").blur();
     $("shoppingHistorySheet").classList.add("hidden");
     $("historyEditForm").reset();
@@ -2452,13 +2485,17 @@
     $("historyEditUrgent").checked = !!item.last_urgent;
     renderCategoryControls();
     $("historyEditSheet").classList.remove("hidden");
+    fitComposer();
+    $("historyEditForm").scrollTop = 0;
   }
 
   function closeHistoryEditor() {
-    $("historyEditName").blur();
+    document.activeElement?.blur?.();
     $("historyEditSheet").classList.add("hidden");
     $("shoppingHistorySheet").classList.remove("hidden");
+    fitComposer();
     renderShoppingHistoryManager();
+    $("shoppingHistoryList").scrollTop = historyListTop;
   }
 
   async function saveHistoryEdit(event) {
@@ -3582,14 +3619,26 @@
     $("shoppingHistorySheet").addEventListener("click", event => {
       if (event.target === $("shoppingHistorySheet")) closeShoppingHistoryManager();
     });
-    $("shoppingHistorySearch").addEventListener("input", renderShoppingHistoryManager);
+    $("browseRemembered").addEventListener("click", () => openShoppingHistoryManager(true));
+    $("shoppingHistorySearch").addEventListener("input", () => {
+      renderShoppingHistoryManager();
+      $("shoppingHistoryList").scrollTop = 0;
+    });
+    $("shoppingHistorySearch").addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        event.target.blur();
+      }
+    });
+    $("shoppingHistorySheet").addEventListener("keydown", event => {
+      if (event.key === "Escape") closeShoppingHistoryManager();
+    });
     $("shoppingHistoryList").addEventListener("click", event => {
       const use = event.target.closest("[data-history-use]");
       const edit = event.target.closest("[data-history-edit]");
       const remove = event.target.closest("[data-history-delete]");
       if (use) {
-        closeShoppingHistoryManager();
-        chooseShoppingHistory(use.dataset.historyUse);
+        useRememberedItem(use.dataset.historyUse);
       } else if (edit) openHistoryEditor(edit.dataset.historyEdit);
       else if (remove) deleteHistoryItem(remove.dataset.historyDelete, remove);
     });

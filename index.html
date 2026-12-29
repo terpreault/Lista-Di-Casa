@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.2.3" />
+  <link rel="stylesheet" href="style.css?v=9.2.4" />
 </head>
 <body>
 
@@ -349,7 +349,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.2.3</p>
+        <p class="app-version">CASAMI · v9.2.4</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -491,7 +491,7 @@
   <div id="shoppingComposerSheet" class="sheet-backdrop hidden">
     <section class="sheet buy-sheet" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 id="buyTitle" data-i18n="buy.title">Ajouter un article</h3><button id="closeShoppingComposer" type="button" class="icon-button" data-i18n-aria="buy.close">×</button></div>
+      <div class="sheet-head"><h3 id="buyTitle" data-i18n="buy.title">Ajouter un article</h3><button id="browseRemembered" type="button" class="icon-button" aria-haspopup="dialog" aria-controls="shoppingHistorySheet" data-i18n-aria="history.title" aria-label="Articles mémorisés"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button><button id="closeShoppingComposer" type="button" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <form id="shoppingComposerForm" class="form-stack">
         <div class="buy-fields">
           <div class="shopping-add-area">
@@ -580,9 +580,9 @@
   <div id="shoppingHistorySheet" class="sheet-backdrop hidden">
     <section class="sheet history-library-sheet" role="dialog" aria-modal="true" aria-labelledby="shoppingHistoryTitle">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 id="shoppingHistoryTitle" data-i18n="history.title">Articles mémorisés</h3><button id="closeShoppingHistory" class="icon-button" type="button" data-i18n-aria="history.close" aria-label="Fermer">×</button></div>
-      <p class="history-library-help" data-i18n="history.help">Ces modifications concernent les prochaines courses, pas la liste actuelle.</p>
-      <input id="shoppingHistorySearch" class="history-library-search" type="search" data-i18n-placeholder="history.search" data-i18n-aria="history.search" placeholder="Rechercher un article…" autocomplete="off" />
+      <div class="sheet-head"><h3 id="shoppingHistoryTitle" data-i18n="history.title">Articles mémorisés</h3><span class="category-count" id="historyResultsCount" aria-live="polite"></span><button id="closeShoppingHistory" class="icon-button" type="button" data-i18n-aria="history.close" aria-label="Fermer">×</button></div>
+      <p class="history-library-help" data-i18n="history.help">Touche un article pour préparer son ajout aux courses.</p>
+      <input id="shoppingHistorySearch" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" class="history-library-search" type="search" data-i18n-placeholder="history.search" data-i18n-aria="history.search" placeholder="Rechercher un article…" autocomplete="off" />
       <div id="shoppingHistoryList" class="history-library-list"></div>
     </section>
   </div>
@@ -688,6 +688,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.2.3"></script>
+  <script src="app.js?v=9.2.4"></script>
 </body>
 </html>

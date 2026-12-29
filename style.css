@@ -2556,3 +2556,30 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
 .urgent-line .switch-input:focus-visible + .switch { outline: 2px solid var(--lavender); outline-offset: 3px; }
 .urgent-line .switch-input { padding: 0; min-height: 0; }
 .app-scroll { overflow-x: hidden; overscroll-behavior-x: contain; }
+
+/* Remembered items: results never change the position of the search field. */
+#browseRemembered { margin-left:auto; color:var(--lavender); }
+#browseRemembered svg { width:21px; height:21px; }
+#historyResultsCount { margin-left:auto; flex:none; }
+#shoppingHistorySheet, #historyEditSheet { bottom:auto; height:100dvh; }
+.history-library-sheet {
+  height: min(94%, 780px); max-height: 100%; padding-bottom: max(10px,var(--safe-bottom));
+}
+.history-library-list { flex:1 1 0; max-height:none; grid-auto-rows:max-content; padding-bottom:8px; }
+.history-library-use strong { font-size:16px; }
+.history-library-search { width:100%; font-size:16px; background:white; }
+#historyEditSheet .sheet { display:flex; flex-direction:column; max-height:94%; overflow:hidden; }
+#historyEditSheet .sheet-head, #historyEditSheet .sheet-handle { flex:none; }
+#historyEditForm { min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  grid-auto-rows:max-content; margin-inline:-5px; padding:4px 5px 12px; }
+#shoppingHistorySheet.keyboard-up .sheet, #historyEditSheet.keyboard-up .sheet {
+  max-height:100%; padding-block:6px; border-radius:18px 18px 0 0;
+}
+.keyboard-up .history-library-sheet { height:100%; }
+.keyboard-up .history-library-help { display:none; }
+#shoppingHistorySheet.keyboard-up :is(.sheet-handle,.sheet-head,.history-library-search),
+#historyEditSheet.keyboard-up :is(.sheet-handle,.sheet-head) { margin-bottom:6px; }
+@media (max-width:370px) {
+  #historyResultsCount { display:none; }
+  #shoppingComposerSheet .sheet-head { gap:6px; }
+}

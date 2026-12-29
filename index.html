@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.2.5" />
+  <link rel="stylesheet" href="style.css?v=9.2.6" />
 </head>
 <body>
 
@@ -142,7 +142,7 @@
         </button>
         <div class="header-center">
           <h2 id="pageTitle">CASAMI</h2>
-          <div class="sync-line"><span id="syncDot"></span><span id="syncText" data-i18n="sync.synced">Synchronisé</span></div>
+          <button type="button" class="sync-line" id="syncButton"><span id="syncDot"></span><span id="syncText" aria-live="polite">Actualisation…</span></button>
         </div>
         <div class="app-header-actions">
           <div class="language-switch compact" aria-label="Language">
@@ -349,7 +349,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.2.5</p>
+        <p class="app-version">CASAMI · v9.2.6</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -688,6 +688,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.2.5"></script>
+  <script src="app.js?v=9.2.6"></script>
 </body>
 </html>

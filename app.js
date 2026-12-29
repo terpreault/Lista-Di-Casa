@@ -607,6 +607,7 @@
 
   let currentLang = localStorage.getItem("lista_lang") === "uk" ? "uk" : "fr";
 
+  let finishSplash = () => {};
   function initCasamiSplash() {
     const splash = document.getElementById("casamiSplash");
     if (!splash) return;
@@ -617,12 +618,17 @@
     }
 
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    const visibleFor = reduceMotion ? 950 : 1950;
-
-    window.setTimeout(() => {
-      splash.classList.add("is-hiding");
-      window.setTimeout(() => splash.remove(), 420);
-    }, visibleFor);
+    const start = Date.now();
+    let closed = false;
+    finishSplash = () => {
+      if (closed) return;
+      closed = true;
+      window.setTimeout(() => {
+        splash.classList.add("is-hiding");
+        window.setTimeout(() => splash.remove(), 420);
+      }, reduceMotion ? 0 : Math.max(0, 400 - (Date.now() - start)));
+    };
+    window.setTimeout(finishSplash, reduceMotion ? 400 : 1950);
   }
 
   initCasamiSplash();
@@ -1028,7 +1034,7 @@
   }
 
   // CASAMI feedback: violet = adding; mint = confirmed; gold = warning or deletion.
-  function showToast(message, tone = "confirmation") {
+  function showToast(message, tone = "confirmation", undo = null) {
     const el = $("toast");
     el.textContent = `${tone === "warning" ? "!" : "✓"} ${message}`;
     el.classList.toggle("toast-add", tone === "add");
@@ -1037,7 +1043,24 @@
     positionActionToast();
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+    el.classList.toggle("with-undo", !!undo);
+    if (undo) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "undo-action";
+      button.textContent = currentLang === "uk" ? "Undo" : "Annuler";
+      button.onclick = () => {
+        if (button.disabled || !el.classList.contains("show")) return;
+        button.disabled = true;
+        el.classList.remove("show");
+        return undo();
+      };
+      el.appendChild(button);
+    }
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+      el.querySelector?.(".undo-action")?.remove();
+    }, undo ? 5000 : 2700);
   }
 
   function showActionFeedback(key, name, tone = "confirmation") {
@@ -1045,6 +1068,7 @@
   }
 
   function setView(name) {
+    if (name !== "app") finishSplash();
     const enteringApp = name === "app" && views.app.classList.contains("hidden");
     Object.entries(views).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
     document.documentElement.classList.toggle("casami-app-open", name === "app");
@@ -1055,11 +1079,28 @@
     }
   }
 
+  let readState = "loading", liveState = "connecting", refreshTimer;
+  const activeChanges = new Set();
   function setSyncState() {
-    const offline = !navigator.onLine;
-    const header = document.querySelector(".app-header");
-    if (header) header.classList.toggle("offline", offline);
-    if ($("syncText")) $("syncText").textContent = offline ? t("sync.offline") : t("sync.synced");
+    const state = navigator.onLine === false ? "offline" :
+      readState === "error" || liveState === "error" ? "retry" :
+      readState !== "ready" || liveState !== "ready" || activeChanges.size ? "loading" : "synced";
+    $("syncButton").dataset.state = state;
+    $("syncText").textContent = state === "loading" ? (currentLang === "uk" ? "Syncing…" : "Actualisation…") :
+      state === "retry" ? (currentLang === "uk" ? "Retry sync" : "Réessayer") : t("sync." + state);
+  }
+
+  function queueRefresh() {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      if (household && user && navigator.onLine !== false) loadAll();
+    }, 140);
+  }
+
+  function resumeSync() {
+    if (!household || !user || navigator.onLine === false) return setSyncState();
+    if (!realtimeChannel || liveState === "error") subscribeRealtime();
+    loadAll();
   }
 
   function setLoading(button, isLoading, label) {
@@ -1086,7 +1127,7 @@
     let lastTouchEnd = 0;
     document.addEventListener("touchend", event => {
       const now = Date.now();
-      if (event.target.closest?.("#shoppingComposerSheet, #shoppingDock, #shoppingHistorySheet, #historyEditSheet, .measure")) return;
+      if (event.target.closest?.("#toast, [data-shopping-toggle], [data-task-toggle], [data-home-purchase-toggle], #shoppingComposerSheet, #shoppingDock, #shoppingHistorySheet, #historyEditSheet, .measure")) return;
       if (now - lastTouchEnd <= 300) event.preventDefault();
       lastTouchEnd = now;
     }, { passive: false });
@@ -1184,13 +1225,18 @@
     window.history.replaceState({}, document.title, passwordResetRedirectUrl());
     showToast(t("toast.passwordUpdated"));
     await routeForUser();
+    finishSplash();
   }
 
   async function init() {
     preventZoom();
     applyLanguage();
     setSyncState();
-    window.addEventListener("online", () => { setSyncState(); loadAll(); });
+    window.addEventListener("online", resumeSync);
+    $("syncButton").addEventListener("click", resumeSync);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") resumeSync();
+    });
     window.addEventListener("offline", setSyncState);
     window.visualViewport?.addEventListener("resize", positionActionToast);
     window.visualViewport?.addEventListener("scroll", positionActionToast);
@@ -1249,6 +1295,9 @@
   let routeVersion = 0, loadVersion = 0, viewedPurchase = null;
   function resetAccountView() {
     ++routeVersion;
+    activeChanges.clear();
+    lastConfirmation = completionNumber;
+    readState = "loading";
     ++loadVersion;
     cleanupRealtime();
     if ($("deleteDialog").open) $("deleteDialog").close("cancel");
@@ -1321,12 +1370,13 @@
     }
 
     household = membership.households;
+    readState = "loading";
+    setSyncState();
     renderAll();
     setView("app");
-    await loadAll();
-    if (route !== routeVersion || !user || !household) return;
-    subscribeRealtime();
     showPage("home");
+    subscribeRealtime();
+    await loadAll();
   }
 
   async function fetchShoppingHistory(householdId) {
@@ -1352,101 +1402,130 @@
     const owner = user.id, home = household.id, version = ++loadVersion;
     const current = () => version === loadVersion && owner === user?.id && home === household?.id;
 
-    const [householdRes, membersRes, shoppingRes, tasksRes, historyRes, categoriesRes, homePurchasesRes] = await Promise.all([
-      supabase
-        .from("households")
-        .select("id,name,join_code,shared_quote")
-        .eq("id", household.id)
-        .single(),
-      supabase
-        .from("household_members")
-        .select("user_id, profiles(id,display_name,profile_icon,profile_color)")
-        .eq("household_id", household.id),
-      supabase
-        .from("shopping_items")
-        .select("*")
-        .eq("household_id", household.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("house_tasks")
-        .select("*")
-        .eq("household_id", household.id)
-        .order("created_at", { ascending: false }),
-      fetchShoppingHistory(household.id),
-      supabase
-        .from("shopping_categories")
-        .select("*")
-        .eq("household_id", household.id)
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("home_purchases")
-        .select("*")
-        .eq("household_id", household.id)
-        .order("created_at", { ascending: false })
-    ]);
+    clearTimeout(refreshTimer);
+    readState = "loading";
+    setSyncState();
+    try {
+      const [householdRes, membersRes, shoppingRes, tasksRes, historyRes, categoriesRes, homePurchasesRes] = await Promise.all([
+        supabase
+          .from("households")
+          .select("id,name,join_code,shared_quote")
+          .eq("id", household.id)
+          .single(),
+        supabase
+          .from("household_members")
+          .select("user_id, profiles(id,display_name,profile_icon,profile_color)")
+          .eq("household_id", household.id),
+        supabase
+          .from("shopping_items")
+          .select("*")
+          .eq("household_id", household.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("house_tasks")
+          .select("*")
+          .eq("household_id", household.id)
+          .order("created_at", { ascending: false }),
+        fetchShoppingHistory(household.id),
+        supabase
+          .from("shopping_categories")
+          .select("*")
+          .eq("household_id", household.id)
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("home_purchases")
+          .select("*")
+          .eq("household_id", household.id)
+          .order("created_at", { ascending: false })
+      ]);
 
-    if (!current()) return;
-    if (householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error) {
-      console.error(householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error);
+      if (!current()) return;
+      if (householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error) {
+        readState = "error";
+        setSyncState();
+        console.error(householdRes.error || membersRes.error || shoppingRes.error || tasksRes.error || historyRes.error || categoriesRes.error || homePurchasesRes.error);
+        showToast(t("toast.syncError"), "warning");
+        return;
+      }
+
+      household = householdRes.data || household;
+      members = (membersRes.data || []).map(row => ({
+        id: row.user_id,
+        display_name: row.profiles?.display_name || (currentLang === "uk" ? "Member" : "Membre"),
+        profile_icon: row.profiles?.profile_icon || "initial",
+        profile_color: profileColor(row.profiles?.profile_color)
+      }));
+      shopping = shoppingRes.data || [];
+      tasks = tasksRes.data || [];
+      shoppingHistory = historyRes.data || [];
+      shoppingCategories = categoriesRes.data || [];
+      homePurchases = visiblePurchases(homePurchasesRes.data || [], home, owner);
+      const visible = id => homePurchases.some(row => row.id === id);
+      if (viewedPurchase && !visible(viewedPurchase)) closePhotoViewer();
+      if (homePurchaseActionId && !visible(homePurchaseActionId)) {
+        $("homePurchaseActionsSheet").classList.add("hidden");
+        $("homePurchaseActionName").textContent = "";
+        homePurchaseActionId = null;
+      }
+      if ($("homePurchaseId").value && !visible($("homePurchaseId").value)) {
+        $("homePurchaseSheet").classList.add("hidden");
+        $("homePurchaseForm").reset();
+        $("homePurchasePhotoPreview").textContent = "";
+        clearHomePurchasePreviewObjectUrl();
+        homePurchasePhotoFile = null;
+      }
+      homePurchasePhotoUrls = new Map(homePurchases.filter(row => row.photo_path && homePurchasePhotoUrls.has(row.id))
+        .map(row => [row.id, homePurchasePhotoUrls.get(row.id)]));
+      renderAll();
+      readState = "ready";
+      setSyncState();
+      finishSplash();
+      if (!homePurchases.some(item => item.photo_path)) return;
+      const urls = await refreshHomePurchasePhotoUrls();
+      if (!current()) return;
+      homePurchasePhotoUrls = urls;
+      renderHomePurchases();
+    } catch (error) {
+      if (!current()) return;
+      readState = "error";
+      setSyncState();
+      console.error("List refresh failed", error);
       showToast(t("toast.syncError"), "warning");
-      return;
     }
-
-    household = householdRes.data || household;
-    members = (membersRes.data || []).map(row => ({
-      id: row.user_id,
-      display_name: row.profiles?.display_name || (currentLang === "uk" ? "Member" : "Membre"),
-      profile_icon: row.profiles?.profile_icon || "initial",
-      profile_color: profileColor(row.profiles?.profile_color)
-    }));
-    shopping = shoppingRes.data || [];
-    tasks = tasksRes.data || [];
-    shoppingHistory = historyRes.data || [];
-    shoppingCategories = categoriesRes.data || [];
-    homePurchases = visiblePurchases(homePurchasesRes.data || [], home, owner);
-    const visible = id => homePurchases.some(row => row.id === id);
-    if (viewedPurchase && !visible(viewedPurchase)) closePhotoViewer();
-    if (homePurchaseActionId && !visible(homePurchaseActionId)) {
-      $("homePurchaseActionsSheet").classList.add("hidden");
-      $("homePurchaseActionName").textContent = "";
-      homePurchaseActionId = null;
-    }
-    if ($("homePurchaseId").value && !visible($("homePurchaseId").value)) {
-      $("homePurchaseSheet").classList.add("hidden");
-      $("homePurchaseForm").reset();
-      $("homePurchasePhotoPreview").textContent = "";
-      clearHomePurchasePreviewObjectUrl();
-      homePurchasePhotoFile = null;
-    }
-    homePurchasePhotoUrls = new Map(homePurchases.filter(row => row.photo_path && homePurchasePhotoUrls.has(row.id))
-      .map(row => [row.id, homePurchasePhotoUrls.get(row.id)]));
-    renderAll();
-    const urls = await refreshHomePurchasePhotoUrls();
-    if (!current()) return;
-    homePurchasePhotoUrls = urls;
-    renderHomePurchases();
   }
 
   function subscribeRealtime() {
     cleanupRealtime();
-    realtimeChannel = supabase
+    const channel = supabase
       .channel(`household-${household.id}`)
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "sync_events",
         filter: `household_id=eq.${household.id}`
-      }, () => loadAll())
+      }, queueRefresh)
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "household_members",
         filter: `household_id=eq.${household.id}`
-      }, () => loadAll())
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") setSyncState();
+      }, queueRefresh);
+    realtimeChannel = channel;
+    channel.subscribe((status) => {
+        if (channel !== realtimeChannel) return;
+        if (status === "SUBSCRIBED") {
+          liveState = "ready";
+          readState = "loading";
+          queueRefresh();
+        } else if (["CLOSED", "CHANNEL_ERROR", "TIMED_OUT"].includes(status)) {
+          liveState = "error";
+        }
+        setSyncState();
       });
   }
 
   function cleanupRealtime() {
-    if (realtimeChannel && supabase) supabase.removeChannel(realtimeChannel);
+    clearTimeout(refreshTimer);
+    const previous = realtimeChannel;
     realtimeChannel = null;
+    liveState = "connecting";
+    if (previous && supabase) supabase.removeChannel(previous);
   }
 
   function memberName(id) {
@@ -1738,7 +1817,7 @@
 
   function renderTasks() {
     const host = $("taskList");
-    let shown = [...tasks];
+    let shown = tasks.filter(row => !activeChanges.has("house_tasks/" + row.id));
 
     if (taskFilter === "todo") shown = shown.filter(tk => !tk.is_done);
     if (taskFilter === "done") shown = shown.filter(tk => tk.is_done);
@@ -2721,37 +2800,84 @@
     });
   }
 
+  let completionNumber = 0, lastConfirmation = 0;
+  function changeList(table) {
+    return table === "shopping_items" ? shopping : table === "house_tasks" ? tasks : homePurchases;
+  }
+  function paintList(table) {
+    if (table === "shopping_items") renderShopping();
+    else if (table === "house_tasks") renderTasks();
+    else renderHomePurchases();
+  }
+
+  // The returned server timestamp guards Undo against a newer change from another device.
+  async function changeStatus(table, item, changes, message, reverse = null, expected = null) {
+    const id = item.id, key = table + "/" + id;
+    if (!user || !household || activeChanges.has(key)) return;
+    if (navigator.onLine === false) {
+      paintList(table);
+      return showToast(t("sync.offline"), "warning");
+    }
+    const owner = user.id, home = household.id, session = routeVersion;
+    const valid = () => user?.id === owner && household?.id === home && session === routeVersion;
+    const serial = ++completionNumber;
+    const groceries = table === "shopping_items";
+    activeChanges.add(key);
+    if (groceries) syncingPurchases.add(id);
+    setSyncState();
+    paintList(table);
+    try {
+      if (expected && groceries && await hasShoppingDuplicate(item.name, id)) return;
+      if (!valid()) return;
+      const patch = {...changes, updated_at:new Date().toISOString()};
+      let query = supabase.from(table).update(patch).eq("household_id",home).eq("id",id);
+      const stamp = expected || item.updated_at;
+      if (stamp) query = query.eq("updated_at",stamp);
+      const {data,error} = await query.select("id,updated_at");
+      if (!valid()) return;
+      const saved = data?.find(row => row.id === id);
+      if (error || !saved) throw error || new Error("Status changed elsewhere");
+      // Ignore reads started before this write completed.
+      ++loadVersion;
+      const committedAt = saved.updated_at;
+      const current = changeList(table).find(row => row.id === id);
+      if (current) Object.assign(current,patch,{updated_at:saved.updated_at});
+      if (serial >= lastConfirmation) {
+        lastConfirmation = serial;
+        const undo = reverse && committedAt ? () => {
+          if (!valid()) return;
+          const row = changeList(table).find(row => row.id === id);
+          if (!row) return showToast(t("toast.updateError"),"warning");
+          return changeStatus(table, row, reverse, t(groceries ? "toast.backToList" :
+            table === "house_tasks" ? "toast.taskReopened" : "purchase.backToList"), null, committedAt);
+        } : null;
+        showToast(message, "confirmation", undo);
+      }
+    } catch (error) {
+      if (!valid()) return;
+      readState = "error";
+      if (error.code === "23505" && groceries) showShoppingFeedback("toast.shoppingDuplicate",item.name);
+      else showToast(t("toast.updateError"),"warning");
+    } finally {
+      if (valid()) {
+        activeChanges.delete(key);
+        if (groceries) syncingPurchases.delete(id);
+        paintList(table);
+        if (readState !== "error") readState = "loading";
+        setSyncState();
+        queueRefresh();
+      }
+    }
+  }
+
   async function completeShoppingAfterDelay(id) {
     pendingPurchaseTimers.delete(id);
-    if (!pendingPurchases.has(id)) return;
-    pendingPurchases.delete(id);
-
+    if (!pendingPurchases.delete(id)) return;
     const item = shopping.find(row => row.id === id);
-    if (!item) return renderShopping();
-
-    syncingPurchases.add(id);
-    renderShopping();
-    const changes = {
-      is_done: true,
-      saved_for_later: false,
-      updated_at: new Date().toISOString()
-    };
-    try {
-      const { data, error } = await supabase.from("shopping_items")
-        .update(changes).eq("id", id).select("id");
-      if (error || !data?.some(row => row.id === id)) throw error || new Error("Missing item");
-      const current = shopping.find(row => row.id === id);
-      if (current) Object.assign(current, changes);
-    } catch {
-      showToast(t("toast.updateError"), "warning");
-      return;
-    } finally {
-      syncingPurchases.delete(id);
-      renderShopping();
-    }
-
-    showActionFeedback("toast.shoppingBought", item.name);
-    await loadAll();
+    if (!item || item.is_done) return renderShopping();
+    return changeStatus("shopping_items",item,{is_done:true,saved_for_later:false},
+      t("toast.shoppingBought").replace("{name}", () => item.name),
+      {is_done:false,saved_for_later:!!item.saved_for_later});
   }
 
   async function toggleShopping(id) {
@@ -2904,7 +3030,7 @@
   function renderHomePurchases() {
     const host = $("homePurchaseList");
     if (!host) return;
-    const shown = homePurchases.filter(item => (item.status === "bought") === (homePurchaseFilter === "bought"));
+    const shown = homePurchases.filter(item => !activeChanges.has("home_purchases/" + item.id) && (item.status === "bought") === (homePurchaseFilter === "bought"));
     shown.sort((a, b) =>
       Number(b.is_urgent) - Number(a.is_urgent) ||
       new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at)
@@ -3074,23 +3200,10 @@
 
   async function completeHomePurchaseAfterDelay(id) {
     pendingHomePurchaseTimers.delete(id);
-    if (!pendingHomePurchases.has(id)) return;
-    pendingHomePurchases.delete(id);
+    if (!pendingHomePurchases.delete(id)) return;
     const item = homePurchases.find(row => row.id === id);
-    if (!item) return renderHomePurchases();
-    const { error } = await supabase.from("home_purchases").update({
-      status: "bought",
-      bought_by: user.id,
-      bought_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }).eq("id", id);
-    if (error) {
-      showToast(t("toast.updateError"), "warning");
-      renderHomePurchases();
-      return;
-    }
-    showActionFeedback("toast.purchaseBought", item.title);
-    await loadAll();
+    if (!item || item.status === "bought") return renderHomePurchases();
+    return setHomePurchaseStatus(id, "bought", false);
   }
 
   async function toggleHomePurchase(id) {
@@ -3106,23 +3219,15 @@
       return;
     }
 
-    if (item.status === "bought") {
-      const { error } = await supabase.from("home_purchases").update({
-        status: "todo", bought_by: null, bought_at: null, updated_at: new Date().toISOString()
-      }).eq("id", id);
-      if (error) return showToast(t("toast.updateError"), "warning");
-      showToast(t("purchase.backToList"));
-      await loadAll();
-      return;
-    }
+    if (item.status === "bought") return setHomePurchaseStatus(id, "todo", false);
 
     pendingHomePurchases.add(id);
     renderHomePurchases();
-    const timer = setTimeout(() => completeHomePurchaseAfterDelay(id), 2000);
+    const timer = setTimeout(() => completeHomePurchaseAfterDelay(id), 200);
     pendingHomePurchaseTimers.set(id, timer);
   }
 
-  async function setHomePurchaseStatus(id, status) {
+  async function setHomePurchaseStatus(id, status, dismiss = true) {
     const item = homePurchases.find(row => row.id === id);
     if (!item) return;
     if (pendingHomePurchases.has(id)) {
@@ -3130,18 +3235,12 @@
       pendingHomePurchaseTimers.delete(id);
       pendingHomePurchases.delete(id);
     }
-    const nextStatus = status;
-    const { error } = await supabase.from("home_purchases").update({
-      status: nextStatus,
-      bought_by: nextStatus === "bought" ? user.id : null,
-      bought_at: nextStatus === "bought" ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString()
-    }).eq("id", id);
-    if (error) return showToast(t("toast.updateError"), "warning");
-    closeSheets();
-    if (nextStatus === "bought") showActionFeedback("toast.purchaseBought", item.title);
-    else showToast(t("purchase.backToList"));
-    await loadAll();
+    if (dismiss) closeSheets();
+    const bought = status === "bought";
+    return changeStatus("home_purchases", item, {
+      status, bought_by:bought ? user.id : null, bought_at:bought ? new Date().toISOString() : null
+    }, bought ? t("toast.purchaseBought").replace("{name}", () => item.title) : t("purchase.backToList"),
+      bought ? {status:item.status, bought_by:null, bought_at:null} : null);
   }
 
   async function toggleHomePurchaseBoughtAction(id) {
@@ -3466,15 +3565,10 @@
     const task = tasks.find(row => row.id === id);
     if (!task) return;
     const next = !task.is_done;
-    const { error } = await supabase.from("house_tasks").update({
-      is_done: next,
-      completed_by: next ? user.id : null,
-      completed_at: next ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString()
-    }).eq("id", id);
-    if (error) return showToast(t("toast.updateError"), "warning");
-    showToast(t(next ? "toast.taskCompleted" : "toast.taskReopened"));
-    await loadAll();
+    return changeStatus("house_tasks", task, {
+      is_done:next, completed_by:next ? user.id : null, completed_at:next ? new Date().toISOString() : null
+    }, t(next ? "toast.taskCompleted" : "toast.taskReopened"),
+      next ? {is_done:false,completed_by:null,completed_at:null} : null);
   }
 
   async function deleteTask() {

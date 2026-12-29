@@ -2602,3 +2602,16 @@ body:has(:is(#shoppingHistorySheet, #historyEditSheet).keyboard-up:not(.hidden))
   pointer-events: none;
 }
 #shoppingHistoryList, #historyEditForm { overscroll-behavior-y: none; }
+
+/* 9.2.6 */
+#syncButton { background:transparent; padding:4px 2px; margin-block:2px -4px; border:0; font-family:inherit; }
+#syncButton[data-state="loading"] #syncDot { background:var(--lavender); }
+#syncButton[data-state="loading"] #syncDot::after { content:"…"; }
+#syncButton[data-state="retry"] #syncDot { background:var(--yellow); }
+#syncButton[data-state="retry"] #syncDot::after { content:"!"; color:var(--ink); }
+#syncButton[data-state="offline"] #syncDot { background:var(--muted); }
+#syncButton[data-state="offline"] #syncDot::after { content:"–"; }
+#toast.with-undo { grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:10px 12px 10px 16px; }
+#toast.show .undo-action { pointer-events:auto; }
+.undo-action { min-height:44px; padding:8px 14px; border:0; border-radius:13px;
+  background:var(--surface); color:var(--ink); font:inherit; font-size:var(--type-body); }

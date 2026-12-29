@@ -1,5 +1,5 @@
-const CACHE = "casami-v9-ui-9.2.5";
-const APP_SHELL = ["./", "./index.html", "./style.css?v=9.2.5", "./app.js?v=9.2.5", "./config.js", "./manifest.json", "./assets/casami-symbol.png", "./assets/casami-symbol-splash-transparent-v2.png", "./icons/favicon-32.png", "./icons/apple-touch-icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"];
+const CACHE = "casami-v9-ui-9.2.6";
+const APP_SHELL = ["./", "./index.html", "./style.css?v=9.2.6", "./app.js?v=9.2.6", "./config.js", "./manifest.json", "./assets/casami-symbol.png", "./assets/casami-symbol-splash-transparent-v2.png", "./icons/favicon-32.png", "./icons/apple-touch-icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_SHELL)));

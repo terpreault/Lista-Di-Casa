@@ -2435,6 +2435,27 @@
 
   let historyListTop = 0;
   let historyFromComposer = false;
+  // On iOS a drag on a short list can pan the entire page above the keyboard.
+  // Leave native scrolling inside the list and the existing handle gesture intact.
+  function containHistoryScroll(panel, scroller) {
+    let lastY;
+    panel.addEventListener("touchstart", event => {
+      lastY = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+    }, { passive: true });
+    panel.addEventListener("touchmove", event => {
+      if (lastY === undefined || event.touches.length !== 1 || !event.cancelable) return;
+      const y = event.touches[0].clientY;
+      const dy = y - lastY;
+      lastY = y;
+      if (!dy || event.target.closest(".sheet-handle, .sheet-head, input, select, textarea")) return;
+      const limit = scroller.scrollHeight - scroller.clientHeight;
+      if (!scroller.contains(event.target) || limit <= 0 ||
+          (dy > 0 && scroller.scrollTop <= 0) || (dy < 0 && scroller.scrollTop >= limit - 0.5)) {
+        event.preventDefault();
+      }
+    }, { passive: false });
+  }
+
   function openShoppingHistoryManager(fromComposer = false) {
     if (!household) return;
     $("shoppingName").blur();
@@ -3614,6 +3635,8 @@
     $("shoppingName").addEventListener("input", () => renderShoppingSuggestions(true));
     $("clearBoughtBtn").addEventListener("click", clearBought);
 
+    containHistoryScroll($("shoppingHistorySheet"), $("shoppingHistoryList"));
+    containHistoryScroll($("historyEditSheet"), $("historyEditForm"));
     $("openShoppingHistory").addEventListener("click", openShoppingHistoryManager);
     $("closeShoppingHistory").addEventListener("click", closeShoppingHistoryManager);
     $("shoppingHistorySheet").addEventListener("click", event => {

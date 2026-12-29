@@ -2583,3 +2583,22 @@ label, .field-label, .field-label-inline, .measure-field label, .profile-custom-
   #historyResultsCount { display:none; }
   #shoppingComposerSheet .sheet-head { gap:6px; }
 }
+
+/* The iOS keyboard toolbar can show the area below the visual viewport.
+   Keep the app in place and paint that area without resizing the results. */
+body:has(:is(#shoppingHistorySheet, #historyEditSheet):not(.hidden)) .app-scroll {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body:has(:is(#shoppingHistorySheet, #historyEditSheet).keyboard-up:not(.hidden)) #appView {
+  visibility: hidden;
+}
+:is(#shoppingHistorySheet, #historyEditSheet).keyboard-up::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  height: 100vh;
+  background: var(--surface);
+  pointer-events: none;
+}
+#shoppingHistoryList, #historyEditForm { overscroll-behavior-y: none; }

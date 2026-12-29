@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#FFF9F3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
-  <link rel="stylesheet" href="style.css?v=9.2.6" />
+  <link rel="stylesheet" href="style.css?v=9.3.0" />
 </head>
 <body>
 
@@ -349,7 +349,7 @@
           </div>
         </section>
 
-        <p class="app-version">CASAMI · v9.2.6</p>
+        <p class="app-version">CASAMI · v9.3.0</p>
         <button id="profileLogoutBtn" class="profile-logout" type="button" data-i18n="common.logout">Se déconnecter</button>
       </div>
 
@@ -387,7 +387,7 @@
           <p class="eyebrow" data-i18n="profile.security">Sécurité</p>
           <h3 data-i18n="profile.changePassword">Changer le mot de passe</h3>
         </div>
-        <button id="closeChangePasswordSheet" class="icon-button" type="button">×</button>
+        <button id="closeChangePasswordSheet" class="icon-button" type="button" data-i18n-aria="buy.close">×</button>
       </div>
       <form id="changePasswordForm" class="form-stack">
         <p class="form-help" data-i18n="profile.changePasswordHelp">Choisis un nouveau mot de passe pour ton compte CASAMI.</p>
@@ -479,7 +479,7 @@
   <div id="homePurchaseActionsSheet" class="sheet-backdrop hidden">
     <section class="sheet compact-sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><div><p class="eyebrow" data-i18n="purchase.options">Options</p><h3 id="homePurchaseActionName">Achat</h3></div><button id="closeHomePurchaseActions" class="icon-button">×</button></div>
+      <div class="sheet-head"><div><p class="eyebrow" data-i18n="purchase.options">Options</p><h3 id="homePurchaseActionName">Achat</h3></div><button id="closeHomePurchaseActions" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <div class="action-list">
         <button id="homePurchaseEditAction" class="sheet-action" type="button"><span class="sheet-action-icon">✎</span><span data-i18n="common.edit">Modifier</span></button>
         <button id="homePurchaseBoughtAction" class="sheet-action" type="button"><span class="sheet-action-icon">✓</span><span id="homePurchaseBoughtActionText" data-i18n="purchase.markBought">Marquer acheté</span></button>
@@ -534,7 +534,7 @@
   <div id="shoppingActionsSheet" class="sheet-backdrop hidden">
     <section class="sheet compact-sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><div><p class="eyebrow" data-i18n="shopping.options">Options</p><h3 id="shoppingActionName">Article</h3></div><button id="closeShoppingActions" class="icon-button">×</button></div>
+      <div class="sheet-head"><div><p class="eyebrow" data-i18n="shopping.options">Options</p><h3 id="shoppingActionName">Article</h3></div><button id="closeShoppingActions" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <div class="action-list">
         <button id="shoppingEditAction" class="sheet-action">
           <span class="sheet-action-icon">✎</span><span data-i18n="common.edit">Modifier</span>
@@ -549,7 +549,7 @@
   <div id="shoppingEditSheet" class="sheet-backdrop hidden">
     <section class="sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 data-i18n="shopping.editItem">Modifier l’article</h3><button id="closeShoppingEdit" class="icon-button">×</button></div>
+      <div class="sheet-head"><h3 data-i18n="shopping.editItem">Modifier l’article</h3><button id="closeShoppingEdit" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <form id="shoppingEditForm" class="form-stack">
         <input id="shoppingEditId" type="hidden" />
         <label><span data-i18n="shopping.item">Article</span><input id="shoppingEditName" type="text" maxlength="100" required /></label>
@@ -621,7 +621,7 @@
   <div id="categoryPickerSheet" class="sheet-backdrop hidden">
     <section class="sheet category-picker-sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><div><p class="eyebrow" data-i18n="shopping.categories">Catégories</p><h3 id="categoryPickerTitle" data-i18n="shopping.category">Catégorie</h3></div><button id="closeCategoryPicker" class="icon-button" type="button">×</button></div>
+      <div class="sheet-head"><div><p class="eyebrow" data-i18n="shopping.categories">Catégories</p><h3 id="categoryPickerTitle" data-i18n="shopping.category">Catégorie</h3></div><button id="closeCategoryPicker" class="icon-button" type="button" data-i18n-aria="buy.close">×</button></div>
       <p id="categoryPickerHint" class="category-picker-hint" data-i18n="category.dragHelp">Touchez ⋮ pour les options. Maintenez puis glissez pour changer l’ordre.</p>
       <div id="categoryPickerList" class="category-picker-list"></div>
       <button id="categoryPickerAdd" class="secondary category-picker-add" type="button">＋ <span data-i18n="shopping.addCategory">Ajouter une catégorie</span></button>
@@ -631,7 +631,7 @@
   <div id="categoryActionsSheet" class="sheet-backdrop hidden">
     <section class="sheet compact-sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><div><p class="eyebrow" data-i18n="category.options">Options de catégorie</p><h3 id="categoryActionName">Catégorie</h3></div><button id="closeCategoryActions" class="icon-button">×</button></div>
+      <div class="sheet-head"><div><p class="eyebrow" data-i18n="category.options">Options de catégorie</p><h3 id="categoryActionName">Catégorie</h3></div><button id="closeCategoryActions" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <div class="action-list">
         <button id="categoryEditAction" class="sheet-action" type="button">
           <span class="sheet-action-icon">✎</span><span data-i18n="category.edit">Modifier la catégorie</span>
@@ -652,7 +652,7 @@
   <div id="categoryEditSheet" class="sheet-backdrop hidden">
     <section class="sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 id="categoryEditTitle" data-i18n="shopping.addCategory">Ajouter une catégorie</h3><button id="closeCategoryEdit" class="icon-button">×</button></div>
+      <div class="sheet-head"><h3 id="categoryEditTitle" data-i18n="shopping.addCategory">Ajouter une catégorie</h3><button id="closeCategoryEdit" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <form id="categoryEditForm" class="form-stack">
         <input id="categoryEditId" type="hidden" />
         <label><span data-i18n="category.nameFr">Nom français</span><input id="categoryNameFr" type="text" maxlength="40" required /></label>
@@ -664,7 +664,7 @@
   </div>
 
   <div id="photoViewer" class="photo-viewer hidden" aria-hidden="true">
-    <button id="closePhotoViewer" class="photo-viewer-close" type="button" aria-label="Fermer">×</button>
+    <button id="closePhotoViewer" class="photo-viewer-close" type="button" aria-label="Fermer" data-i18n-aria="buy.close">×</button>
     <img id="photoViewerImage" draggable="false" alt="" />
     <div class="photo-viewer-hint" data-i18n="purchase.photoCloseHint">Pincez pour zoomer · Glissez vers le bas pour fermer</div>
   </div>
@@ -672,7 +672,7 @@
   <div id="shareSheet" class="sheet-backdrop hidden">
     <section class="sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h3 data-i18n="share.title">Votre maison</h3><button id="closeShareSheet" class="icon-button">×</button></div>
+      <div class="sheet-head"><h3 data-i18n="share.title">Votre maison</h3><button id="closeShareSheet" class="icon-button" data-i18n-aria="buy.close">×</button></div>
       <div class="share-code-card">
         <p data-i18n="share.codeHelp">Code à partager avec Deborah</p>
         <strong id="householdCode">—</strong>
@@ -688,6 +688,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=9.2.6"></script>
+  <script src="app.js?v=9.3.0"></script>
 </body>
 </html>

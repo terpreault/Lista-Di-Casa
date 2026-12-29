@@ -787,7 +787,7 @@
 
   function fitComposer() {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    if (!viewport || viewport.scale > 1) return;
     const sheets = Object.values(composerPages).map(entry => entry.sheet);
     for (const id of [...sheets, "shoppingHistorySheet", "historyEditSheet"]) {
       const sheet = $(id);
@@ -996,6 +996,7 @@
     });
     qsa("[data-lang]").forEach(button => {
       button.classList.toggle("active", button.dataset.lang === currentLang);
+      button.setAttribute?.("aria-pressed", String(button.dataset.lang === currentLang));
     });
 
     const householdInput = $("householdName");
@@ -1116,23 +1117,6 @@
     }
   }
 
-  function preventZoom() {
-    document.addEventListener("gesturestart", event => event.preventDefault(), { passive: false });
-    document.addEventListener("gesturechange", event => event.preventDefault(), { passive: false });
-    document.addEventListener("gestureend", event => event.preventDefault(), { passive: false });
-    document.addEventListener("touchmove", event => {
-      if (event.touches && event.touches.length > 1) event.preventDefault();
-    }, { passive: false });
-
-    let lastTouchEnd = 0;
-    document.addEventListener("touchend", event => {
-      const now = Date.now();
-      if (event.target.closest?.("#toast, [data-shopping-toggle], [data-task-toggle], [data-home-purchase-toggle], #shoppingComposerSheet, #shoppingDock, #shoppingHistorySheet, #historyEditSheet, .measure")) return;
-      if (now - lastTouchEnd <= 300) event.preventDefault();
-      lastTouchEnd = now;
-    }, { passive: false });
-  }
-
   function passwordResetRedirectUrl() {
     return `${window.location.origin}${window.location.pathname}`;
   }
@@ -1229,7 +1213,6 @@
   }
 
   async function init() {
-    preventZoom();
     applyLanguage();
     setSyncState();
     window.addEventListener("online", resumeSync);
@@ -1769,7 +1752,7 @@
 
       return `
         <div class="list-item ${statusClasses}">
-          <button class="check-button ${checked ? "checked" : ""}" data-shopping-toggle="${item.id}" data-i18n-aria="shopping.bought" aria-label="${esc(t("shopping.bought"))}">${checked ? "✓" : ""}</button>
+          <button class="check-button ${checked ? "checked" : ""}" data-shopping-toggle="${item.id}" role="checkbox" aria-checked="${!!checked}" aria-label="${currentLang === "uk" ? "Bought" : "Acheté"} · ${esc(item.name)}"><span aria-hidden="true">${checked ? "✓" : ""}</span></button>
           <div class="item-content">
             <div class="item-title">${esc(item.name)}</div>
             <div class="item-meta">
@@ -1778,7 +1761,7 @@
             </div>
           </div>
           ${item.quantity ? `<span class="badge quantity">${esc(displayMeasure(item.quantity))}</span>` : ""}
-          <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))}">⋮</button>
+          <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))} · ${esc(item.name)}">⋮</button>
         </div>
       `;
     };
@@ -1800,12 +1783,12 @@
       return `
         <section class="shopping-category-group ${isCollapsed ? "collapsed" : ""}" data-category-group="${esc(key)}">
           <div class="shopping-category-header">
-            <button type="button" class="shopping-category-toggle" data-category-toggle="${esc(key)}" aria-expanded="${isCollapsed ? "false" : "true"}" aria-label="${esc(isCollapsed ? t("category.expand") : t("category.collapse"))}">
+            <button type="button" class="shopping-category-toggle" data-category-toggle="${esc(key)}" aria-expanded="${isCollapsed ? "false" : "true"}" aria-label="${esc(isCollapsed ? t("category.expand") : t("category.collapse"))} · ${esc(categoryLabel(key))}">
               <span class="category-title-wrap"><span class="category-emoji">${esc(meta.emoji || "📦")}</span><strong>${esc(categoryLabel(key))}</strong></span>
               <span class="category-count">${items.length}</span>
               <span class="category-chevron" aria-hidden="true">⌄</span>
             </button>
-            <button type="button" class="category-menu-button category-drag-handle" data-category-menu="${esc(key)}" data-category-drag="${esc(key)}" aria-label="${esc(t("category.options"))}">⋮</button>
+            <button type="button" class="category-menu-button category-drag-handle" data-category-menu="${esc(key)}" data-category-drag="${esc(key)}" aria-label="${esc(t("category.options"))} · ${esc(categoryLabel(key))}">⋮</button>
           </div>
           <div class="shopping-category-items ${isCollapsed ? "hidden" : ""}">${items.map(item => renderItem(item)).join("")}</div>
         </section>
@@ -1835,7 +1818,7 @@
 
     host.innerHTML = shown.map(task => `
       <div class="list-item ${task.is_done ? "done" : ""}">
-        <button class="check-button ${task.is_done ? "checked" : ""}" data-task-toggle="${task.id}" aria-label="${esc(t("house.done"))}">${task.is_done ? "✓" : ""}</button>
+        <button class="check-button ${task.is_done ? "checked" : ""}" data-task-toggle="${task.id}" role="checkbox" aria-checked="${!!task.is_done}" aria-label="${currentLang === "uk" ? "Completed" : "Terminée"} · ${esc(task.title)}"><span aria-hidden="true">${task.is_done ? "✓" : ""}</span></button>
         <div class="item-content">
           <div class="item-title">${esc(task.title)}</div>
           <div class="item-meta">
@@ -1843,7 +1826,7 @@
             <span class="badge person">${esc(task.assignee ? memberName(task.assignee) : t("common.anyone"))}</span>
           </div>
         </div>
-        <button class="item-menu" data-task-edit="${task.id}" aria-label="${esc(t("common.edit"))}">•••</button>
+        <button class="item-menu" data-task-edit="${task.id}" aria-label="${esc(t("common.edit"))} · ${esc(task.title)}">•••</button>
       </div>
     `).join("");
   }
@@ -1958,8 +1941,16 @@
     }
     const initialChoice = document.querySelector(".profile-initial-choice");
     if (initialChoice) initialChoice.textContent = String(currentName() || "C").slice(0, 1).toUpperCase();
-    qsa("[data-profile-color]").forEach(button => button.classList.toggle("active", button.dataset.profileColor.toUpperCase() === profileStyleDraft.color.toUpperCase()));
-    qsa("[data-profile-icon]").forEach(button => button.classList.toggle("active", button.dataset.profileIcon === profileStyleDraft.icon));
+    qsa("[data-profile-color]").forEach(button => {
+      const active = button.dataset.profileColor.toUpperCase() === profileStyleDraft.color.toUpperCase();
+      button.classList.toggle("active", active);
+      button.setAttribute?.("aria-pressed", String(active));
+    });
+    qsa("[data-profile-icon]").forEach(button => {
+      const active = button.dataset.profileIcon === profileStyleDraft.icon;
+      button.classList.toggle("active", active);
+      button.setAttribute?.("aria-pressed", String(active));
+    });
   }
 
   function renderAssignees() {
@@ -2040,7 +2031,11 @@
     qsa(".page").forEach(p => p.classList.remove("active"));
     const pageEl = $(`${currentPage}Page`);
     if (pageEl) pageEl.classList.add("active");
-    qsa(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.page === currentPage));
+    qsa(".nav-button").forEach(button => {
+      const active = button.dataset.page === currentPage;
+      button.classList.toggle("active", active);
+      button.setAttribute?.("aria-current", active ? "page" : "false");
+    });
     if ($("pageTitle")) $("pageTitle").textContent = labels[currentPage] || "CASAMI";
     if (pageChanged && $("appScroll")) $("appScroll").scrollTop = 0;
     if (rerender && currentPage === "shopping") renderShoppingSuggestions(false);
@@ -2522,7 +2517,7 @@
       lastY = event.touches.length === 1 ? event.touches[0].clientY : undefined;
     }, { passive: true });
     panel.addEventListener("touchmove", event => {
-      if (lastY === undefined || event.touches.length !== 1 || !event.cancelable) return;
+      if (lastY === undefined || event.touches.length !== 1 || !event.cancelable || window.visualViewport?.scale > 1) return;
       const y = event.touches[0].clientY;
       const dy = y - lastY;
       lastY = y;
@@ -3053,9 +3048,9 @@
 
       return `
         <article class="purchase-product-card ${statusClass} ${pending ? "purchase-pending" : ""}">
-          <button class="purchase-product-check check-button ${checked ? "checked" : ""}" data-home-purchase-toggle="${item.id}" aria-label="${esc(t("purchase.bought"))}">${checked ? "✓" : ""}</button>
+          <button class="purchase-product-check check-button ${checked ? "checked" : ""}" data-home-purchase-toggle="${item.id}" role="checkbox" aria-checked="${!!checked}" aria-label="${currentLang === "uk" ? "Bought" : "Acheté"} · ${esc(item.title)}"><span aria-hidden="true">${checked ? "✓" : ""}</span></button>
           ${photoUrl
-            ? `<button type="button" class="purchase-product-photo has-photo photo-zoom-button" data-photo-view="${esc(item.id)}" aria-label="${esc(t("purchase.photo"))}"><img src="${esc(photoUrl)}" alt="" loading="lazy" /></button>`
+            ? `<button type="button" class="purchase-product-photo has-photo photo-zoom-button" data-photo-view="${esc(item.id)}" aria-label="${esc(t("purchase.photo"))} · ${esc(item.title)}"><img src="${esc(photoUrl)}" alt="" loading="lazy" /></button>`
             : `<div class="purchase-product-photo"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg></div>`}
           <div class="purchase-product-content">
             <div class="purchase-product-title-row">
@@ -3072,7 +3067,7 @@
           </div>
           <div class="purchase-product-actions">
             ${link ? `<a class="purchase-link-button" href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t("purchase.linkOpen"))}">↗</a>` : ""}
-            <button class="item-menu" data-home-purchase-menu="${item.id}" aria-label="${esc(t("purchase.options"))}">⋮</button>
+            <button class="item-menu" data-home-purchase-menu="${item.id}" aria-label="${esc(t("purchase.options"))} · ${esc(item.title)}">⋮</button>
           </div>
         </article>
       `;
@@ -3369,6 +3364,10 @@
   function bindPhotoViewerSwipe() {
     const viewer = $("photoViewer");
     const image = $("photoViewerImage");
+    // Only the photo viewer owns the pinch gesture. Other pages can use browser zoom.
+    for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+      viewer.addEventListener(type, event => event.preventDefault(), { passive:false });
+    }
     const fingers = new Map();
     const clamp = (v, max) => Math.min(max, Math.max(-max, v));
     let scale = 1, x = 0, y = 0, base, multi = false;

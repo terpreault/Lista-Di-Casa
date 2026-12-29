@@ -2727,7 +2727,7 @@ button:focus-visible, a:focus-visible {
 }
 .buy-fields { overscroll-behavior-y:contain; }
 .list-item .item-title { line-height:1.375; }
-.item-menu svg { width:20px; height:20px; display:block; pointer-events:none; }
+.menu-dots { width:20px; height:20px; display:block; fill:currentColor; stroke:none; pointer-events:none; }
 
 /* Keep the current forms mounted while the phone is sideways. */
 #portraitNotice { display:none; }
@@ -2772,3 +2772,31 @@ html:lang(fr) #portraitNotice [lang=en], html:lang(en) #portraitNotice [lang=fr]
 .in-store #shoppingList .item-title { font-size:var(--store-type); line-height:1.28; font-weight:700; }
 .in-store #shoppingList .badge.quantity { font-size:calc(var(--store-type) * .82); padding:4px 8px; }
 .in-store #shoppingList .check-button span { width:var(--store-box); height:var(--store-box); font-size:calc(var(--store-box) * .68); }
+
+/* Same outer corners as the add form. Keep inset controls, switches and badges distinct. */
+.semantic-filters .chip, .clear-bought-button, .store-button, #storeSizes button,
+.shop-tools .category-filter-control, .category-select-trigger, .category-picker-row,
+.segmented, .language-switch, .history-library-trigger, .history-library-row,
+.history-library-action, .purchase-photo-picker, .undo-action, .profile-icon-choice,
+.card, .welcome-card, .home-quote-card, .home-overview-row, .recent-list,
+.urgent-panel, .share-code-card, .shopping-category-group, .task-mock-list.mock-list,
+.purchase-product-card, .shopping-suggestions, .empty-state, .delete-actions button {
+  border-radius:var(--control-radius);
+}
+.segmented .segment, .language-switch button { border-radius:calc(var(--control-radius) - 4px); }
+.shop-tools .category-filter-control { background:var(--lavender-faint); }
+#shoppingCategoryFilterTrigger { border-radius:calc(var(--control-radius) - 1px); }
+#shoppingList .shopping-category-header { padding-right:3px; }
+.category-menu-button, .category-picker-drag {
+  display:grid; place-items:center; padding:0; color:var(--muted);
+  border-left:0; box-shadow:inset 1px 0 var(--line);
+}
+.in-store #shoppingList .shopping-category-header { padding-right:0; }
+#shoppingList button.store-row {
+  appearance:none; width:100%; margin:0; border:0; border-radius:0;
+  color:var(--ink); text-align:left; font:inherit; user-select:none;
+  -webkit-user-select:none; touch-action:pan-x pan-y;
+}
+#shoppingList button.store-row + button.store-row { border-top:1px solid var(--line); }
+#shoppingList button.store-row:focus-visible { outline:2px solid var(--lavender); outline-offset:-3px; }
+#shoppingList button.store-row:active { background:var(--green-soft); }

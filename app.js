@@ -658,6 +658,7 @@
   let houseMode = "tasks";
   let taskFilter = "todo";
   let homePurchaseFilter = "todo";
+  const menuDots = '<svg class="menu-dots" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4" r="1.15"/><circle cx="10" cy="10" r="1.15"/><circle cx="10" cy="16" r="1.15"/></svg>';
   let storeMode = false;
   const storeCollapsed = new Set();
 
@@ -1791,15 +1792,26 @@
         pending ? "purchase-pending" : ""
       ].filter(Boolean).join(" ");
 
+      const toggleAttrs = `data-shopping-toggle="${esc(item.id)}" role="checkbox" aria-checked="${!!checked}"`;
+      const checkClass = checked ? "check-button checked" : "check-button";
+      const tick = `<span aria-hidden="true">${checked ? "✓" : ""}</span>`;
+      const details = `<span class="item-content">
+            <span class="item-title">${esc(item.name)}</span>
+            <span class="item-meta">${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}${showCategory && (storeMode || shoppingCategoryFilter === "all") ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}</span>
+          </span>
+          ${item.quantity ? `<span class="badge quantity">${esc(displayMeasure(item.quantity))}</span>` : ""}`;
+      // One native click target for the entire in-store row, including its quantity.
+      if (storeMode) return `
+        <button type="button" class="list-item store-row ${statusClasses}" ${toggleAttrs}>
+          <span class="${checkClass}">${tick}</span>
+          ${details}
+        </button>
+      `;
       return `
         <div class="list-item ${statusClasses}">
-          <button class="check-button ${checked ? "checked" : ""}" data-shopping-toggle="${item.id}" role="checkbox" aria-checked="${!!checked}" aria-label="${currentLang === "uk" ? "Bought" : "Acheté"} · ${esc(item.name)}"><span aria-hidden="true">${checked ? "✓" : ""}</span></button>
-          <div class="item-content">
-            <div class="item-title">${esc(item.name)}</div>
-            <div class="item-meta">${item.is_urgent && !item.is_done ? `<span class="badge urgent">${esc(t("common.urgent"))}</span>` : ""}${showCategory && (storeMode || shoppingCategoryFilter === "all") ? `<span class="badge category">${esc(categoryDisplay(item.category || fallbackCategoryKey()))}</span>` : ""}</div>
-          </div>
-          ${item.quantity ? `<span class="badge quantity">${esc(displayMeasure(item.quantity))}</span>` : ""}
-          <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))} · ${esc(item.name)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+          <button class="${checkClass}" ${toggleAttrs} aria-label="${currentLang === "uk" ? "Bought" : "Acheté"} · ${esc(item.name)}">${tick}</button>
+          ${details}
+          <button class="item-menu" data-shopping-menu="${item.id}" aria-label="${esc(t("shopping.options"))} · ${esc(item.name)}">${menuDots}</button>
         </div>
       `;
     };
@@ -1826,7 +1838,7 @@
               <span class="category-count">${items.length}</span>
               <span class="category-chevron" aria-hidden="true">⌄</span>
             </button>
-            <button type="button" class="category-menu-button category-drag-handle" data-category-menu="${esc(key)}" data-category-drag="${esc(key)}" aria-label="${esc(t("category.options"))} · ${esc(categoryLabel(key))}">⋮</button>
+            <button type="button" class="category-menu-button category-drag-handle" data-category-menu="${esc(key)}" data-category-drag="${esc(key)}" aria-label="${esc(t("category.options"))} · ${esc(categoryLabel(key))}">${menuDots}</button>
           </div>
           <div class="shopping-category-items ${isCollapsed ? "hidden" : ""}">${items.map(item => renderItem(item)).join("")}</div>
         </section>
@@ -1864,7 +1876,7 @@
             <span class="badge person">${esc(task.assignee ? memberName(task.assignee) : t("common.anyone"))}</span>
           </div>
         </div>
-        <button class="item-menu" data-task-edit="${task.id}" aria-label="${esc(t("common.edit"))} · ${esc(task.title)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+        <button class="item-menu" data-task-edit="${task.id}" aria-label="${esc(t("common.edit"))} · ${esc(task.title)}">${menuDots}</button>
       </div>
     `).join("");
   }
@@ -2117,7 +2129,7 @@
     rows.push(...allShoppingCategories().map(category => `
       <div class="category-picker-row ${historyOnly ? "category-picker-all" : ""} ${selected === category.key ? "selected" : ""}" data-category-key="${esc(category.key)}">
         <button class="category-picker-choice" type="button" data-category-choice="${esc(category.key)}"><span class="category-picker-icon">${esc(category.emoji || "📦")}</span><strong>${esc(categoryLabel(category.key))}</strong><span class="category-picker-check">${selected === category.key ? "✓" : ""}</span></button>
-        ${historyOnly ? "" : `<button class="category-picker-drag" type="button" data-category-picker-drag="${esc(category.key)}" aria-label="${esc(t("category.dragHelp"))}" title="${esc(t("category.dragHelp"))}">⋮</button>`}
+        ${historyOnly ? "" : `<button class="category-picker-drag" type="button" data-category-picker-drag="${esc(category.key)}" aria-label="${esc(t("category.dragHelp"))}" title="${esc(t("category.dragHelp"))}">${menuDots}</button>`}
       </div>
     `));
     host.innerHTML = rows.join("");
@@ -3106,7 +3118,7 @@
           </div>
           <div class="purchase-product-actions">
             ${link ? `<a class="purchase-link-button" href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t("purchase.linkOpen"))}">↗</a>` : ""}
-            <button class="item-menu" data-home-purchase-menu="${item.id}" aria-label="${esc(t("purchase.options"))} · ${esc(item.title)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+            <button class="item-menu" data-home-purchase-menu="${item.id}" aria-label="${esc(t("purchase.options"))} · ${esc(item.title)}">${menuDots}</button>
           </div>
         </article>
       `;
